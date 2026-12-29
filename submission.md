@@ -17,8 +17,8 @@ Ghi đường dẫn các tệp quy ước dự án, đặc tả và kế hoạch
 
 ```text
 Tệp quy ước dự án cho agent: AGENTS.md (CLAUDE.md chỉ import lại tệp này)
-Đặc tả: spec/booknest-spec.md (đã có mục 4.1; 4.2 và 4.3 bổ sung khi làm tới)
-Kế hoạch: plans/booknest-plan.md (đã có mục 4.1; 4.2 và 4.3 bổ sung khi làm tới)
+Đặc tả: spec/booknest-spec.md (đã có mục 4.1, 4.2; 4.3 bổ sung khi làm tới)
+Kế hoạch: plans/booknest-plan.md (đã có mục 4.1, 4.2; 4.3 bổ sung khi làm tới)
 Quyết định trả sách hỏng nhẹ (mục 4.3): spec/booknest-spec.md, mục "Quyết định: trả sách hỏng nhẹ (mục 4.3)" [CHƯA VIẾT]
 ```
 
@@ -233,13 +233,234 @@ Nhận phiếu 3 (hẹn 2026-12-18): bị từ chối vì hết hạn giữ.
 
 Ghi các ca: gia hạn phiếu chưa quá hạn, phiếu quá hạn 1–3 ngày, quá hạn 4–5 ngày, quá hạn trên 5 ngày, vượt hạn mức 10 ngày của thành viên, gia hạn lần 3, `extraDays` sai, xem lịch sử.
 
+**Môi trường:** như mục 2. Lệnh chạy từ thư mục gốc repository bằng Git Bash, trên dữ liệu vừa nạp từ `init.sql`, theo đúng thứ tự 3.1, 3.2, 3.3. Dòng `#` là kỳ vọng theo đề, dòng `$` là lệnh, dòng cuối là mã HTTP và kết quả thật; phiếu chỉ in các trường liên quan tới gia hạn.
+
+### 3.1. Ca thành công
+
 ```shell
-(Lệnh hoặc thao tác đã chạy)
+export API=http://localhost:8080/api
+bash evidence/4.2/api-cases.sh success
 ```
 
 ```text
-(Kết quả)
+# Phiếu 5 chưa gia hạn: lịch sử rỗng
+$ curl "$API/loans/5/renewals"
+200 {"history":[]}
+
+# Phiếu 5 chưa quá hạn, thêm 3 ngày: hạn 12-24 -> 12-27, phạt 0
+$ curl -X POST "$API/loans/5/renew" -H 'Content-Type: application/json' -d '{"extraDays":3}'
+200 {"loan":{"id":5,"dueDate":"2026-12-27","renewalCount":1,"renewedDays":3,"renewalFine":0},"fine":0,"history":[{"id":1,"oldDueDate":"2026-12-24","newDueDate":"2026-12-27","extraDays":3,"fine":0,"renewedDate":"2026-12-22"}]}
+
+# Phiếu 5 lần 2, thêm 7 ngày, tổng đúng 10: hạn mới 2027-01-03, phạt 0
+$ curl -X POST "$API/loans/5/renew" -H 'Content-Type: application/json' -d '{"extraDays":7}'
+200 {"loan":{"id":5,"dueDate":"2027-01-03","renewalCount":2,"renewedDays":10,"renewalFine":0},"fine":0,"history":[{"id":1,"oldDueDate":"2026-12-24","newDueDate":"2026-12-27","extraDays":3,"fine":0,"renewedDate":"2026-12-22"},{"id":2,"oldDueDate":"2026-12-27","newDueDate":"2027-01-03","extraDays":7,"fine":0,"renewedDate":"2026-12-22"}]}
+
+# Phiếu 20 đúng ngày hạn trả, thêm 1 ngày: hạn mới 12-23, phạt 0
+$ curl -X POST "$API/loans/20/renew" -H 'Content-Type: application/json' -d '{"extraDays":1}'
+200 {"loan":{"id":20,"dueDate":"2026-12-23","renewalCount":1,"renewedDays":1,"renewalFine":0},"fine":0,"history":[{"id":3,"oldDueDate":"2026-12-22","newDueDate":"2026-12-23","extraDays":1,"fine":0,"renewedDate":"2026-12-22"}]}
+
+# Phiếu 6 quá hạn 3 ngày, thêm 7 ngày: hạn mới 12-29, phạt 3 x 5.000 = 15.000
+$ curl -X POST "$API/loans/6/renew" -H 'Content-Type: application/json' -d '{"extraDays":7}'
+200 {"loan":{"id":6,"dueDate":"2026-12-29","renewalCount":1,"renewedDays":7,"renewalFine":15000},"fine":15000,"history":[{"id":4,"oldDueDate":"2026-12-19","newDueDate":"2026-12-29","extraDays":7,"fine":15000,"renewedDate":"2026-12-22"}]}
+
+# Lịch sử phiếu 5: 2 dòng, lần cũ trước
+$ curl "$API/loans/5/renewals"
+200 {"history":[{"id":1,"oldDueDate":"2026-12-24","newDueDate":"2026-12-27","extraDays":3,"fine":0,"renewedDate":"2026-12-22"},{"id":2,"oldDueDate":"2026-12-27","newDueDate":"2027-01-03","extraDays":7,"fine":0,"renewedDate":"2026-12-22"}]}
 ```
+
+### 3.2. Hạn mức 10 ngày của thành viên
+
+```shell
+bash evidence/4.2/api-cases.sh quota
+```
+
+```text
+# Thành viên 3 đã dùng 7 ngày ở phiếu 9; phiếu 10 thêm 4 ngày (tổng 11): 409
+$ curl -X POST "$API/loans/10/renew" -H 'Content-Type: application/json' -d '{"extraDays":4}'
+409 {"error":"Member has used 7 of 10 renewal days; at most 3 more can be added"}
+
+# Phiếu 10 thêm 3 ngày (tổng đúng 10): được, hạn 12-26 -> 12-29
+$ curl -X POST "$API/loans/10/renew" -H 'Content-Type: application/json' -d '{"extraDays":3}'
+200 {"loan":{"id":10,"dueDate":"2026-12-29","renewalCount":1,"renewedDays":3,"renewalFine":0},"fine":0,"history":[{"id":5,"oldDueDate":"2026-12-26","newDueDate":"2026-12-29","extraDays":3,"fine":0,"renewedDate":"2026-12-22"}]}
+```
+
+### 3.3. Ca lỗi
+
+```shell
+bash evidence/4.2/api-cases.sh error
+```
+
+```text
+# Phiếu 5 gia hạn lần 3: 409
+$ curl -X POST "$API/loans/5/renew" -H 'Content-Type: application/json' -d '{"extraDays":1}'
+409 {"error":"Loan has already been renewed 2 times"}
+
+# Phiếu 7 quá hạn 7 ngày: 409
+$ curl -X POST "$API/loans/7/renew" -H 'Content-Type: application/json' -d '{"extraDays":3}'
+409 {"error":"Loan is 7 days overdue; only loans up to 5 days overdue can be renewed"}
+
+# Phiếu 8 quá hạn 22 ngày: 409
+$ curl -X POST "$API/loans/8/renew" -H 'Content-Type: application/json' -d '{"extraDays":3}'
+409 {"error":"Loan is 22 days overdue; only loans up to 5 days overdue can be renewed"}
+
+# Phiếu 1 RESERVED: 409
+$ curl -X POST "$API/loans/1/renew" -H 'Content-Type: application/json' -d '{"extraDays":3}'
+409 {"error":"Only BORROWED loans can be renewed"}
+
+# Phiếu 13 RETURNED: 409
+$ curl -X POST "$API/loans/13/renew" -H 'Content-Type: application/json' -d '{"extraDays":3}'
+409 {"error":"Only BORROWED loans can be renewed"}
+
+# Phiếu 12 CANCELLED: 409
+$ curl -X POST "$API/loans/12/renew" -H 'Content-Type: application/json' -d '{"extraDays":3}'
+409 {"error":"Only BORROWED loans can be renewed"}
+
+# Phiếu không tồn tại: 404
+$ curl -X POST "$API/loans/999/renew" -H 'Content-Type: application/json' -d '{"extraDays":3}'
+404 {"error":"Loan not found"}
+
+# extraDays bằng 0: 400
+$ curl -X POST "$API/loans/11/renew" -H 'Content-Type: application/json' -d '{"extraDays":0}'
+400 {"error":"extraDays must be a whole number from 1 to 7"}
+
+# extraDays bằng 8: 400
+$ curl -X POST "$API/loans/11/renew" -H 'Content-Type: application/json' -d '{"extraDays":8}'
+400 {"error":"extraDays must be a whole number from 1 to 7"}
+
+# extraDays là 2.5: 400
+$ curl -X POST "$API/loans/11/renew" -H 'Content-Type: application/json' -d '{"extraDays":2.5}'
+400 {"error":"extraDays must be a whole number from 1 to 7"}
+
+# extraDays là chuỗi "3": 400
+$ curl -X POST "$API/loans/11/renew" -H 'Content-Type: application/json' -d '{"extraDays":"3"}'
+400 {"error":"extraDays must be a whole number from 1 to 7"}
+
+# extraDays là chuỗi "abc": 400
+$ curl -X POST "$API/loans/11/renew" -H 'Content-Type: application/json' -d '{"extraDays":"abc"}'
+400 {"error":"extraDays must be a whole number from 1 to 7"}
+
+# Thiếu extraDays: 400
+$ curl -X POST "$API/loans/11/renew" -H 'Content-Type: application/json' -d '{}'
+400 {"error":"extraDays must be a whole number from 1 to 7"}
+
+# Phiếu 11 không đổi sau các ca 400
+$ curl "$API/loans"   (chỉ in phiếu 11)
+200 {"loans":[{"id":11,"dueDate":"2026-12-28","renewalCount":0,"renewedDays":0,"renewalFine":0}]}
+
+# Lịch sử của phiếu không tồn tại: 404
+$ curl "$API/loans/999/renewals"
+404 {"error":"Loan not found"}
+```
+
+### 3.4. Quá hạn 4–5 ngày, phạt chạm trần, phiếu đã trả không tính hạn mức
+
+`init.sql` không có phiếu quá hạn 4–5 ngày, nên dùng bộ dữ liệu `evidence/4.2/other-dataset.sql` với một Backend ở cổng 8081, đặt biến môi trường `BOOKNEST_TODAY=2027-03-01`.
+
+```shell
+API=http://localhost:8081/api bash evidence/4.2/other-dataset-cases.sh
+```
+
+```text
+# Quá hạn 4 ngày, mức 2.500: phạt 3 x 2.500 + 1 x 5.000 = 12.500; hạn mới 03-04
+$ curl -X POST "$API/loans/910/renew" -H 'Content-Type: application/json' -d '{"extraDays":3}'
+200 {"id":910,"dueDate":"2027-03-04","renewedDays":3,"fine":12500}
+
+# Quá hạn 5 ngày, mức 2.500: phạt 3 x 2.500 + 2 x 5.000 = 17.500; hạn mới 03-02
+$ curl -X POST "$API/loans/911/renew" -H 'Content-Type: application/json' -d '{"extraDays":1}'
+200 {"id":911,"dueDate":"2027-03-02","renewedDays":1,"fine":17500}
+
+# Quá hạn 5 ngày, mức 6.000: 42.000 vượt giá sách 40.000 nên phạt 40.000
+$ curl -X POST "$API/loans/912/renew" -H 'Content-Type: application/json' -d '{"extraDays":3}'
+200 {"id":912,"dueDate":"2027-03-04","renewedDays":3,"fine":40000}
+
+# Quá hạn 6 ngày: 409
+$ curl -X POST "$API/loans/913/renew" -H 'Content-Type: application/json' -d '{"extraDays":1}'
+409 {"error":"Loan is 6 days overdue; only loans up to 5 days overdue can be renewed"}
+
+# Thành viên 1201 đã dùng 3 ngày (phiếu 912); phiếu 914 đã trả có 7 ngày không tính: thêm 7 được
+$ curl -X POST "$API/loans/915/renew" -H 'Content-Type: application/json' -d '{"extraDays":7}'
+200 {"id":915,"dueDate":"2027-03-13","renewedDays":7,"fine":0}
+
+# Thành viên 1201 đã dùng đủ 10 ngày: 409
+$ curl -X POST "$API/loans/915/renew" -H 'Content-Type: application/json' -d '{"extraDays":1}'
+409 {"error":"Member has used 10 of 10 renewal days; at most 0 more can be added"}
+```
+
+### 3.5. Lịch sử lưu trong MySQL
+
+Bảng `loan_renewals` sau khi chạy mục 3.1 đến 3.3:
+
+```sql
+SELECT * FROM loan_renewals;
+```
+
+```text
++----+------------+-------+--------------+--------------+--------------+---------+
+| id | extra_days | fine  | new_due_date | old_due_date | renewed_date | loan_id |
++----+------------+-------+--------------+--------------+--------------+---------+
+|  1 |          3 |     0 | 2026-12-27   | 2026-12-24   | 2026-12-22   |       5 |
+|  2 |          7 |     0 | 2027-01-03   | 2026-12-27   | 2026-12-22   |       5 |
+|  3 |          1 |     0 | 2026-12-23   | 2026-12-22   | 2026-12-22   |      20 |
+|  4 |          7 | 15000 | 2026-12-29   | 2026-12-19   | 2026-12-22   |       6 |
+|  5 |          3 |     0 | 2026-12-29   | 2026-12-26   | 2026-12-22   |      10 |
++----+------------+-------+--------------+--------------+--------------+---------+
+```
+
+Khởi động lại Backend rồi gọi lại, lịch sử vẫn còn:
+
+```text
+$ curl "$API/loans/5/renewals"
+{"history":[{"id":1,"oldDueDate":"2026-12-24","newDueDate":"2026-12-27","extraDays":3,"fine":0,"renewedDate":"2026-12-22"},{"id":2,"oldDueDate":"2026-12-27","newDueDate":"2027-01-03","extraDays":7,"fine":0,"renewedDate":"2026-12-22"}]}
+$ curl "$API/loans/6/renewals"
+{"history":[{"id":4,"oldDueDate":"2026-12-19","newDueDate":"2026-12-29","extraDays":7,"fine":15000,"renewedDate":"2026-12-22"}]}
+```
+
+### 3.6. Nhiều yêu cầu cùng lúc
+
+Chạy trên dữ liệu vừa nạp lại. Dòng `2 200` nghĩa là có 2 yêu cầu trả mã 200.
+
+```shell
+bash evidence/4.2/concurrency.sh
+```
+
+```text
+# 10 yêu cầu cùng lúc trên phiếu 6 (trễ 3 ngày), mỗi yêu cầu 1 ngày: 2 lần 200, 8 lần 409, phạt 15.000 một lần
+      2 200
+      8 409
+{"id":6,"dueDate":"2026-12-24","renewalCount":2,"renewedDays":2,"renewalFine":15000}
+history rows: 2
+# Phiếu 11 và 20 của thành viên 5, mỗi phiếu 6 ngày, gửi cùng lúc: chỉ 1 phiếu được gia hạn
+      1 200
+      1 409
+{"id":11,"dueDate":"2027-01-03","renewalCount":1,"renewedDays":6,"renewalFine":0}
+{"id":20,"dueDate":"2026-12-22","renewalCount":0,"renewedDays":0,"renewalFine":0}
+```
+
+### 3.7. Ảnh chụp giao diện
+
+Gia hạn phiếu 6 quá hạn 3 ngày: hạn mới 2026-12-29, phạt 15.000 VND, lịch sử cập nhật ngay.
+
+![Gia hạn phiếu 6 quá hạn 3 ngày: hạn mới 2026-12-29, phạt 15.000 VND, lịch sử cập nhật ngay](evidence/4.2/01-renew-with-fine.png)
+
+Tải lại trang rồi mở Lịch sử phiếu 6: dữ liệu vẫn còn.
+
+![Tải lại trang rồi mở Lịch sử phiếu 6: dữ liệu vẫn còn](evidence/4.2/02-history-after-reload.png)
+
+Phiếu 7 quá hạn 7 ngày: bị từ chối.
+
+![Phiếu 7 quá hạn 7 ngày: bị từ chối](evidence/4.2/03-rejected-too-overdue.png)
+
+Phiếu 10 thêm 4 ngày: vượt hạn mức 10 ngày của thành viên.
+
+![Phiếu 10 thêm 4 ngày: vượt hạn mức 10 ngày của thành viên](evidence/4.2/04-rejected-member-quota.png)
+
+Phiếu 9 đã gia hạn 2 lần từ trước khi có bảng lịch sử: giao diện ghi rõ là không có chi tiết.
+
+![Phiếu 9 đã gia hạn 2 lần từ trước khi có bảng lịch sử: giao diện ghi rõ là không có chi tiết](evidence/4.2/05-imported-renewals-without-details.png)
+
+Gia hạn phiếu cuối bảng: thông báo vẫn thấy được khi đã cuộn xuống.
+
+![Gia hạn phiếu cuối bảng: thông báo vẫn thấy được khi đã cuộn xuống](evidence/4.2/06-message-visible-on-last-row.png)
 
 ---
 

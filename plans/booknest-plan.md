@@ -5,7 +5,7 @@ Làm lần lượt từng mục; kế hoạch của mục sau được thêm khi
 | Mục | Tình trạng |
 |---|---|
 | 4.1 Tìm sách, lọc theo thành viên, nhận sách | Đã làm xong |
-| 4.2 Gia hạn và lịch sử | Có kế hoạch, chưa làm |
+| 4.2 Gia hạn và lịch sử | Đã làm xong |
 | 4.3 Trả sách và báo cáo | Chưa có |
 
 ---
@@ -298,6 +298,7 @@ Làm lần lượt từng mục; kế hoạch của mục sau được thêm khi
 | `backend/.../controller/RenewalController.java` | 3 | Tạo mới: hai endpoint |
 | `backend/src/test/...` | 1, 2, 3 | `LateFineCalculatorTest`, `RenewalServiceTest`, `RenewalControllerTest` |
 | `frontend/src/components/RenewalPanel.jsx` | 5 | Tạo mới: khung gia hạn và lịch sử |
+| `frontend/src/format.js` | 5 | Tạo mới: hàm định dạng tiền dùng chung |
 | `frontend/src/App.jsx`, `api/loansApi.js`, `styles.css` | 5 | Nút, hàm gọi API, thông báo luôn thấy được |
 | `AGENTS.md`, `submission.md`, tệp này, `evidence/4.2/` | 3, 6 | Tài liệu và bằng chứng |
 
@@ -318,7 +319,7 @@ Làm lần lượt từng mục; kế hoạch của mục sau được thêm khi
 - `static long lateDays(LocalDate dueDate, LocalDate today)`: không bao giờ âm.
 - `static int lateFine(int dailyFine, int bookPrice, long lateDays)`
 
-- [ ] **1.1. Viết test.**
+- [x] **1.1. Viết test.**
 
   `lateDays`:
 
@@ -345,10 +346,10 @@ Làm lần lượt từng mục; kế hoạch của mục sau được thêm khi
   | 5.000 | 4.000 | 1 | 4.000 | Chạm trần ngay ngày đầu |
   | 1.000.000 | 500.000 | 100.000 | 500.000 | Không tràn số `int` |
 
-- [ ] **1.2. Chạy, thấy hỏng** với khung trả về 0.
-- [ ] **1.3. Viết mã.** Tính bằng `long`, so với giá sách rồi mới đổi về `int`.
-- [ ] **1.4. Chạy lại** cả bộ test: đạt hết.
-- [ ] **1.5. Commit:** `feat: add shared late fine calculation`
+- [x] **1.2. Chạy, thấy hỏng** với khung trả về 0.
+- [x] **1.3. Viết mã.** Tính bằng `long`, so với giá sách rồi mới đổi về `int`.
+- [x] **1.4. Chạy lại** cả bộ test: đạt hết.
+- [x] **1.5. Commit:** `feat: add shared late fine calculation`
 
 ## Việc 2: Quy tắc gia hạn và bảng lịch sử
 
@@ -370,7 +371,7 @@ Làm lần lượt từng mục; kế hoạch của mục sau được thêm khi
 | Số lần | `Loan has already been renewed 2 times` |
 | Hạn mức | `Member has used 7 of 10 renewal days; at most 3 more can be added` |
 
-- [ ] **2.1. Viết test hạn mới và phạt** (mức phạt ngày 5.000, giá 160.000).
+- [x] **2.1. Viết test hạn mới và phạt** (mức phạt ngày 5.000, giá 160.000).
 
   | `TODAY` | Hạn cũ | `extraDays` | Hạn mới | Phạt |
   |---|---|---|---|---|
@@ -384,7 +385,7 @@ Làm lần lượt từng mục; kế hoạch của mục sau được thêm khi
   | 2027-01-02 | 2026-12-30 | 3 | 2027-01-05 | 15.000 |
   | 2027-03-01 | 2027-02-25 | 1 | 2027-03-02 | 25.000 |
 
-- [ ] **2.2. Viết test cập nhật phiếu và lịch sử.**
+- [x] **2.2. Viết test cập nhật phiếu và lịch sử.**
 
   | Test | Kiểm |
   |---|---|
@@ -393,7 +394,7 @@ Làm lần lượt từng mục; kế hoạch của mục sau được thêm khi
   | `keepsOtherFieldsUnchanged` | `borrowDate`, `status`, `lateFine`, `pointsChange` và điểm thành viên không đổi |
   | `recordsDueDateBeforeTheChange` | Dòng lịch sử có hạn cũ 12-19, hạn mới 12-29, 7 ngày, phạt 15.000, ngày thực hiện 12-22 |
 
-- [ ] **2.3. Viết test hạn mức.** Repository giả lọc đúng theo thành viên và trạng thái được truyền vào, để phát hiện truyền sai.
+- [x] **2.3. Viết test hạn mức.** Repository giả lọc đúng theo thành viên và trạng thái được truyền vào, để phát hiện truyền sai.
 
   | Số ngày đã gia hạn | `extraDays` | Kết quả |
   |---|---|---|
@@ -406,7 +407,7 @@ Làm lần lượt từng mục; kế hoạch của mục sau được thêm khi
   | Phiếu BORROWED của thành viên khác: 7 | 7 | Được, không tính |
   | Dữ liệu nạp sẵn đã là 12 | 1 | 409, thông báo ghi `at most 0 more` |
 
-- [ ] **2.4. Viết test từ chối.** Mỗi ca kiểm đúng thông báo, phiếu giữ nguyên và không ghi gì xuống repository.
+- [x] **2.4. Viết test từ chối.** Mỗi ca kiểm đúng thông báo, phiếu giữ nguyên và không ghi gì xuống repository.
 
   | Test | Tình huống |
   |---|---|
@@ -418,16 +419,16 @@ Làm lần lượt từng mục; kế hoạch của mục sau được thêm khi
   | `checksRenewalCountBeforeQuota` | Đã 2 lần và thành viên hết hạn mức → lỗi số lần |
   | `rejectsUnknownLoan` | 404, cho cả gia hạn và xem lịch sử |
 
-- [ ] **2.5. Chạy, thấy hỏng** với khung trả phiếu nguyên trạng.
-- [ ] **2.6. Viết mã** theo đúng thứ tự kiểm của đặc tả. `renewLoan` có `@Transactional`.
-- [ ] **2.7. Chạy lại** cả bộ test: đạt hết.
-- [ ] **2.8. Commit:** `feat: add renewal rules and history table`
+- [x] **2.5. Chạy, thấy hỏng** với khung trả phiếu nguyên trạng.
+- [x] **2.6. Viết mã** theo đúng thứ tự kiểm của đặc tả. `renewLoan` có `@Transactional`.
+- [x] **2.7. Chạy lại** cả bộ test: đạt hết.
+- [x] **2.8. Commit:** `feat: add renewal rules and history table`
 
 ## Việc 3: API gia hạn và lịch sử
 
 **Giao diện mã:** `RenewalController`, `@RequestMapping("/api/loans/{id}")`. Body nhận kiểu `JsonNode` với `required = false`, vì DTO kiểu `Integer` sẽ âm thầm đổi `2.5` thành `2`.
 
-- [ ] **3.1. Viết test HTTP.**
+- [x] **3.1. Viết test HTTP.**
 
   | Yêu cầu `POST /api/loans/{id}/renew` | Kết quả |
   |---|---|
@@ -446,27 +447,27 @@ Làm lần lượt từng mục; kế hoạch của mục sau được thêm khi
   | Phiếu chưa gia hạn | 200, `[]` |
   | Phiếu 999; `abc` | 404; 400 |
 
-- [ ] **3.2. Chạy, thấy hỏng.**
-- [ ] **3.3. Viết mã.** Chỉ nhận khi `isIntegralNumber()` và `canConvertToInt()` rồi mới so 1 đến 7.
-- [ ] **3.4. Chạy lại** `.\gradlew.bat build`: đạt hết.
-- [ ] **3.5. Cập nhật `AGENTS.md`:** hai API mới, `RenewalService`, `LateFineCalculator`, quy ước dùng transaction.
-- [ ] **3.6. Commit:** `feat: add renewal and history endpoints`
+- [x] **3.2. Chạy, thấy hỏng.**
+- [x] **3.3. Viết mã.** Chỉ nhận khi `isIntegralNumber()` và `canConvertToInt()` rồi mới so 1 đến 7.
+- [x] **3.4. Chạy lại** `.\gradlew.bat build`: đạt hết.
+- [x] **3.5. Cập nhật `AGENTS.md`:** hai API mới, `RenewalService`, `LateFineCalculator`, quy ước dùng transaction.
+- [x] **3.6. Commit:** `feat: add renewal and history endpoints`
 
 ## Việc 4: Chống ghi đồng thời
 
 Test với Mockito không chứng minh được khoá CSDL, nên việc này kiểm trên MySQL thật bằng script gửi nhiều yêu cầu cùng lúc.
 
-- [ ] **4.1. Viết script `evidence/4.2/concurrency.sh`** và chạy trước khi có khoá, để thấy lỗi thật:
+- [x] **4.1. Viết script `evidence/4.2/concurrency.sh`** và chạy trước khi có khoá, để thấy lỗi thật:
 
   | Ca | Mong đợi sau khi có khoá |
   |---|---|
   | 10 yêu cầu cùng lúc trên một phiếu trễ 3 ngày, mỗi yêu cầu 1 ngày | Đúng 2 lần 200, 8 lần 409; đúng 2 dòng lịch sử; `renewalFine` 15.000, vì lần thứ hai đã hết quá hạn |
   | Hai phiếu của cùng thành viên, mỗi phiếu thêm 6 ngày, gửi cùng lúc | Đúng 1 lần 200; tổng là 6 |
 
-- [ ] **4.2. Thêm khoá.** Trong transaction, khoá dòng phiếu trước, rồi khoá dòng thành viên, sau đó mới đọc các phiếu của thành viên. Dùng `@Lock(PESSIMISTIC_WRITE)` qua `findByIdForUpdate` ở hai repository. Mức cô lập là `READ_COMMITTED`: mức mặc định của MySQL sẽ đọc bản chụp cũ, nên không thấy phần gia hạn vừa được yêu cầu khác ghi.
-- [ ] **4.3. Chạy lại script** ít nhất 5 lượt trên dữ liệu đặt lại: lượt nào cũng khớp, không có lỗi 500 hay khoá chết.
-- [ ] **4.4. Kiểm hoàn tác:** trên CSDL tạm, đổi tên bảng `loan_renewals` để bước ghi lịch sử hỏng, rồi gia hạn. Phiếu phải giữ nguyên hạn trả, số lần và tiền phạt. Đổi lại tên bảng sau khi kiểm.
-- [ ] **4.5. Chạy lại** cả bộ test, rồi **commit:** `fix: serialize renewals of the same member`
+- [x] **4.2. Thêm khoá.** Trong transaction, khoá dòng phiếu trước, rồi khoá dòng thành viên, sau đó mới đọc các phiếu của thành viên. Dùng `@Lock(PESSIMISTIC_WRITE)` qua `findByIdForUpdate` ở hai repository. Mức cô lập là `READ_COMMITTED`: mức mặc định của MySQL sẽ đọc bản chụp cũ, nên không thấy phần gia hạn vừa được yêu cầu khác ghi.
+- [x] **4.3. Chạy lại script** ít nhất 5 lượt trên dữ liệu đặt lại: lượt nào cũng khớp, không có lỗi 500 hay khoá chết.
+- [x] **4.4. Kiểm hoàn tác:** trên CSDL tạm, đổi tên bảng `loan_renewals` để bước ghi lịch sử hỏng, rồi gia hạn. Phiếu phải giữ nguyên hạn trả, số lần và tiền phạt. Đổi lại tên bảng sau khi kiểm.
+- [x] **4.5. Chạy lại** cả bộ test, rồi **commit:** `fix: serialize renewals of the same member`
 
 ## Việc 5: Giao diện
 
@@ -475,9 +476,9 @@ Test với Mockito không chứng minh được khoá CSDL, nên việc này ki�
 - `loansApi.js`: `renewLoan(loanId, extraDays)` và `fetchRenewals(loanId)`; `extraDays` gửi dạng số.
 - `RenewalPanel({ loan, onDone })`; `onDone({ type, text })` để `App` hiện thông báo và gọi `refreshList()`.
 
-- [ ] **5.1. Nút và khung.** Phiếu `BORROWED` có nút Gia hạn và Lịch sử, phiếu khác chỉ có Lịch sử. Khung nằm trong một dòng phụ ngay dưới phiếu; bấm lại nút thì đóng; mở phiếu khác thì khung cũ đóng.
-- [ ] **5.2. Gia hạn.** Danh sách chọn 1 đến 7. Khoá nút trong lúc chờ. Thành công hiện `Đã gia hạn phiếu #<id>, hạn mới <ngày>, phạt cần thu <tiền>`; phạt 0 thì ghi `không phạt`.
-- [ ] **5.3. Lịch sử.** Tải mỗi khi mở khung; gắn `key={loan.id}` và bỏ qua phản hồi đến sau khi khung đã đóng.
+- [x] **5.1. Nút và khung.** Phiếu `BORROWED` có nút Gia hạn và Lịch sử, phiếu khác chỉ có Lịch sử. Khung nằm trong một dòng phụ ngay dưới phiếu; bấm lại nút thì đóng; mở phiếu khác thì khung cũ đóng.
+- [x] **5.2. Gia hạn.** Danh sách chọn 1 đến 7. Khoá nút trong lúc chờ. Thành công hiện `Đã gia hạn phiếu #<id>, hạn mới <ngày>, phạt cần thu <tiền>`; phạt 0 thì ghi `không phạt`.
+- [x] **5.3. Lịch sử.** Tải mỗi khi mở khung; gắn `key={loan.id}` và bỏ qua phản hồi đến sau khi khung đã đóng.
 
   | Tình huống | Hiển thị |
   |---|---|
@@ -485,8 +486,8 @@ Test với Mockito không chứng minh được khoá CSDL, nên việc này ki�
   | `renewalCount` lớn hơn số dòng lịch sử (phiếu 9, 15, 17) | `<n> lần gia hạn trước đây không có chi tiết` |
   | Không tải được | Báo lỗi, không hiện như thể chưa có lịch sử |
 
-- [ ] **5.4. Thông báo luôn thấy được:** cho `.banner` dính ở đầu màn hình khi cuộn (`position: sticky`).
-- [ ] **5.5. Kiểm:** `npm run build` không lỗi. Trên trình duyệt:
+- [x] **5.4. Thông báo luôn thấy được:** cho `.banner` dính ở đầu màn hình khi cuộn (`position: sticky`).
+- [x] **5.5. Kiểm:** `npm run build` không lỗi. Trên trình duyệt:
 
   | Thao tác | Mong đợi |
   |---|---|
@@ -500,13 +501,13 @@ Test với Mockito không chứng minh được khoá CSDL, nên việc này ki�
   | Mở phiếu 5 rồi mở ngay phiếu 6 khi phản hồi chậm | Chỉ hiện lịch sử phiếu 6 |
   | Tìm, lọc, Nhận sách, tạo phiếu | Vẫn chạy như mục 4.1 |
 
-- [ ] **5.6. Commit:** `feat: add renewal panel with history`
+- [x] **5.6. Commit:** `feat: add renewal panel with history`
 
 ## Việc 6: Chạy thật và ghi bằng chứng
 
 Viết theo quy định bằng chứng trong `AGENTS.md`, lấy mục 2 của `submission.md` làm mẫu.
 
-- [ ] **6.1. Dữ liệu mẫu** (`evidence/4.2/api-cases.sh`), nạp `init.sql` mới rồi chạy theo thứ tự:
+- [x] **6.1. Dữ liệu mẫu** (`evidence/4.2/api-cases.sh`), nạp `init.sql` mới rồi chạy theo thứ tự:
 
   | Ca thành công | Mong đợi |
   |---|---|
@@ -526,7 +527,7 @@ Viết theo quy định bằng chứng trong `AGENTS.md`, lấy mục 2 của `s
   | Phiếu 999 | 404 |
   | Phiếu 11 với `0`, `8`, `2.5`, `"3"`, `"abc"`, thiếu trường | 400; phiếu 11 không đổi |
 
-- [ ] **6.2. Bộ dữ liệu thứ hai** (`evidence/4.2/other-dataset.sql`), `BOOKNEST_TODAY=2027-03-01`. Bộ này chứng minh ý phạt 4–5 ngày, vì dữ liệu mẫu không có:
+- [x] **6.2. Bộ dữ liệu thứ hai** (`evidence/4.2/other-dataset.sql`), `BOOKNEST_TODAY=2027-03-01`. Bộ này chứng minh ý phạt 4–5 ngày, vì dữ liệu mẫu không có:
 
   | Ca | Mong đợi |
   |---|---|
@@ -537,8 +538,8 @@ Viết theo quy định bằng chứng trong `AGENTS.md`, lấy mục 2 của `s
   | Thành viên có phiếu RETURNED đã gia hạn 7 ngày, thêm 7 cho phiếu khác | Được, dù phiếu ở dòng trên đã dùng 3 ngày |
   | Thêm 1 ngày nữa | 409, hạn mức |
 
-- [ ] **6.3. Lịch sử nằm trong MySQL:** ghi kết quả `SELECT * FROM loan_renewals`; khởi động lại Backend, gọi lại API lịch sử và thấy cùng dữ liệu.
-- [ ] **6.4. Ảnh giao diện:** gia hạn có phạt, bị từ chối, lịch sử sau khi tải lại trang, phiếu 9 thiếu chi tiết.
-- [ ] **6.5. Chạy lại script 4.1** để chắc chức năng cũ không hỏng.
+- [x] **6.3. Lịch sử nằm trong MySQL:** ghi kết quả `SELECT * FROM loan_renewals`; khởi động lại Backend, gọi lại API lịch sử và thấy cùng dữ liệu.
+- [x] **6.4. Ảnh giao diện:** gia hạn có phạt, bị từ chối, lịch sử sau khi tải lại trang, phiếu 9 thiếu chi tiết.
+- [x] **6.5. Chạy lại script 4.1** để chắc chức năng cũ không hỏng.
 - [ ] **6.6. Điền mục 3 của `submission.md`** và chạy lại các lệnh ở mục 6.
 - [ ] **6.7. Review cả nhánh, sửa nếu cần, rồi commit:** `docs: record test evidence for section 4.2`
