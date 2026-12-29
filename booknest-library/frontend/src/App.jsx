@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useRef, useState } from "react";
-import { createLoan, fetchBooks, fetchHealth, fetchLoans, fetchMembers, pickUpLoan, renewLoan } from "./api/loansApi";
+import { createLoan, fetchBooks, fetchHealth, fetchLoans, fetchMembers, pickUpLoan, renewLoan, returnLoan } from "./api/loansApi";
 import RenewalPanel from "./components/RenewalPanel";
+import ReturnPanel from "./components/ReturnPanel";
 import { money } from "./format";
 
 const INITIAL_FORM = {
@@ -16,6 +17,17 @@ const STATUS_LABELS = {
   CANCELLED: "Đã huỷ",
 };
 
+const CLOSED_PANEL = { loanId: null, button: null };
+
+/** The returned loan may no longer be in the filtered table, so the message carries every amount. */
+function describeReturn(loan) {
+  const parts = [loan.lateFine > 0 ? `phạt trễ ${money(loan.lateFine)}` : "không phạt trễ"];
+  if (loan.damageFee > 0) parts.push(`phí hỏng ${money(loan.damageFee)}`);
+  if (loan.pointsChange === 0) parts.push("điểm không đổi");
+  else parts.push(`điểm ${loan.pointsChange > 0 ? "+" : "−"}${Math.abs(loan.pointsChange)}`);
+  return `Đã trả sách phiếu #${loan.id}: ${parts.join(", ")}`;
+}
+
 export default function App() {
   const [today, setToday] = useState("...");
   const [books, setBooks] = useState([]);
@@ -25,8 +37,8 @@ export default function App() {
   const [filters, setFilters] = useState({ status: "", keyword: "", memberId: "" });
   const [banner, setBanner] = useState(null);
   const [pickingUpId, setPickingUpId] = useState(null);
-  const [openPanel, setOpenPanel] = useState({ loanId: null, button: null });
-  const [renewingId, setRenewingId] = useState(null);
+  const [openPanel, setOpenPanel] = useState(CLOSED_PANEL);
+  const [submittingId, setSubmittingId] = useState(null);
   const latestRefresh = useRef(0);
   const latestFilters = useRef(filters);
 
@@ -80,18 +92,18 @@ export default function App() {
     setPickingUpId(null);
   }
 
-  /** Both buttons open the same panel; only pressing the same button again closes it. */
+  /** Pressing another button switches the panel; only pressing the same button again closes it. */
   function togglePanel(loanId, button) {
     // The sticky banner would otherwise keep showing the previous loan's message over this one.
     setBanner(null);
     setOpenPanel((current) =>
-      current.loanId === loanId && current.button === button ? { loanId: null, button: null } : { loanId, button }
+      current.loanId === loanId && current.button === button ? CLOSED_PANEL : { loanId, button }
     );
   }
 
-  // Kept here, not in the panel, so closing and reopening the panel cannot send a second renewal.
+  // Kept here, not in the panel, so closing and reopening the panel cannot send a second request.
   async function handleRenew(loan, extraDays) {
-    setRenewingId(loan.id);
+    setSubmittingId(loan.id);
     try {
       const data = await renewLoan(loan.id, extraDays);
       const fineText = data.fine > 0 ? `phạt cần thu ${money(data.fine)}` : "không phạt";
@@ -100,7 +112,21 @@ export default function App() {
       setBanner({ type: "err", text: `Phiếu #${loan.id}: ${err.message}` });
     }
     await refreshList();
-    setRenewingId(null);
+    setSubmittingId(null);
+  }
+
+  async function handleReturn(loan, condition) {
+    setSubmittingId(loan.id);
+    try {
+      const data = await returnLoan(loan.id, condition);
+      setBanner({ type: "ok", text: describeReturn(data.loan) });
+      // The user may have opened another loan's panel while waiting; leave that one alone.
+      setOpenPanel((current) => (current.loanId === loan.id ? CLOSED_PANEL : current));
+    } catch (err) {
+      setBanner({ type: "err", text: `Phiếu #${loan.id}: ${err.message}` });
+    }
+    await refreshList();
+    setSubmittingId(null);
   }
 
   function changeFilter(field, value) {
@@ -174,28 +200,41 @@ export default function App() {
                   <td>{loan.id}</td>
                   <td>{loan.book?.title}</td>
                   <td>{loan.member?.fullName}</td>
-                  <td>{loan.borrowDate}</td>
-                  <td>{loan.dueDate}</td>
-                  <td>{money(loan.renewalFine + loan.lateFine)}</td>
-                  <td>{STATUS_LABELS[loan.status] || loan.status}</td>
+                  <td className="nowrap">{loan.borrowDate}</td>
+                  <td className="nowrap">{loan.dueDate}</td>
                   <td>
+                    {money(loan.renewalFine + loan.lateFine)}
+                    {loan.damageFee > 0 && <div className="damage-fee">+ {money(loan.damageFee)} phí hỏng</div>}
+                  </td>
+                  <td>{STATUS_LABELS[loan.status] || loan.status}</td>
+                  <td className="nowrap">
                     {loan.status === "RESERVED" && (
                       <button type="button" disabled={pickingUpId !== null} onClick={() => handlePickUp(loan)}>
                         Nhận sách
                       </button>
                     )}
                     {loan.status === "BORROWED" && (
-                      <button type="button" onClick={() => togglePanel(loan.id, "renew")}>Gia hạn</button>
+                      <>
+                        <button type="button" onClick={() => togglePanel(loan.id, "renew")}>Gia hạn</button>{" "}
+                        <button type="button" onClick={() => togglePanel(loan.id, "return")}>Trả sách</button>
+                      </>
                     )}{" "}
                     <button type="button" className="secondary" onClick={() => togglePanel(loan.id, "history")}>
                       Lịch sử
                     </button>
                   </td>
                 </tr>
-                {openPanel.loanId === loan.id && (
+                {openPanel.loanId === loan.id && openPanel.button !== "return" && (
                   <tr>
                     <td colSpan={8}>
-                      <RenewalPanel key={loan.id} loan={loan} submitting={renewingId !== null} onRenew={handleRenew} />
+                      <RenewalPanel key={loan.id} loan={loan} submitting={submittingId !== null} onRenew={handleRenew} />
+                    </td>
+                  </tr>
+                )}
+                {openPanel.loanId === loan.id && openPanel.button === "return" && loan.status === "BORROWED" && (
+                  <tr>
+                    <td colSpan={8}>
+                      <ReturnPanel loan={loan} submitting={submittingId !== null} onReturn={handleReturn} />
                     </td>
                   </tr>
                 )}

@@ -51,6 +51,16 @@ export async function renewLoan(loanId, extraDays) {
   );
 }
 
+export async function returnLoan(loanId, condition) {
+  return parseResponse(
+    await fetch(`/api/loans/${loanId}/return`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ condition }),
+    })
+  );
+}
+
 export async function fetchRenewals(loanId) {
   return parseResponse(await fetch(`/api/loans/${loanId}/renewals`));
 }

@@ -34,13 +34,13 @@ export default function RenewalPanel({ loan, submitting, onRenew }) {
   const missingDetails = history ? loan.renewalCount - history.length : 0;
 
   return (
-    <div className="renewal-panel">
+    <div className="loan-panel">
       <strong>
         Đã gia hạn {loan.renewalCount}/{MAX_RENEWALS} lần, tổng {loan.renewedDays} ngày
       </strong>
 
       {loan.status === "BORROWED" && (
-        <form className="renewal-form" onSubmit={handleSubmit}>
+        <form className="panel-form" onSubmit={handleSubmit}>
           <label>
             Thêm{" "}
             <select value={extraDays} onChange={(e) => setExtraDays(Number(e.target.value))}>
