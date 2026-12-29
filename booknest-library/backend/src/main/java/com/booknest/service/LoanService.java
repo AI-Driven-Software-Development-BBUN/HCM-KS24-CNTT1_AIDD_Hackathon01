@@ -12,6 +12,7 @@ import com.booknest.repository.MemberRepository;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.List;
+import java.util.Locale;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -71,14 +72,16 @@ public class LoanService {
       }
     }
 
+    String keyword = keywordFilter == null ? "" : keywordFilter.strip().toLowerCase(Locale.ROOT);
+
     List<Loan> loans = loanRepository.findAllByOrderByIdAsc();
     if (status != null) {
       final LoanStatus targetStatus = status;
       loans = loans.stream().filter(l -> l.getStatus() == targetStatus).toList();
     }
-    if (keywordFilter != null && !keywordFilter.isEmpty()) {
+    if (!keyword.isEmpty()) {
       loans = loans.stream()
-          .filter(l -> l.getBook().getTitle().contains(keywordFilter))
+          .filter(l -> l.getBook().getTitle().toLowerCase(Locale.ROOT).contains(keyword))
           .toList();
     }
     return loans;
