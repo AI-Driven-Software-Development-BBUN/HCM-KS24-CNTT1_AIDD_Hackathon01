@@ -28,13 +28,135 @@ Quyết định trả sách hỏng nhẹ (mục 4.3): spec/booknest-spec.md, m�
 
 Ghi đầu vào và kết quả chạy thật: ca thành công và ca lỗi (VD: tìm `harry`, tìm có khoảng trắng ở đầu, lọc thành viên kết hợp trạng thái, `memberId` sai, nhận sách chưa tới ngày, nhận sách hết hạn giữ, phiếu không tồn tại).
 
+**Môi trường:** Backend cổng 8080, Frontend cổng 5173, MySQL 9.7 vừa nạp `init.sql`, `BOOKNEST_TODAY=2026-12-22`.
+
+### 2.1. Gọi API trên dữ liệu mẫu
+
 ```shell
-(Lệnh hoặc thao tác đã chạy)
+# từ thư mục gốc repository, dùng Git Bash; script in ra từng lệnh curl và kết quả
+API=http://localhost:8080/api
+bash evidence/4.1/api-cases.sh
 ```
 
+Dòng đầu mỗi kết quả là mã HTTP. Danh sách phiếu được rút gọn thành số lượng và id; phiếu đơn chỉ in 4 trường; body lỗi giữ nguyên.
+
 ```text
-(Kết quả)
+# Search by title
+$ curl "$API/loans"
+200 count=20 ids=[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20]
+$ curl "$API/loans?keyword=harry"
+200 count=6 ids=[1,6,10,13,14,20]
+$ curl "$API/loans?keyword=HARRY"
+200 count=6 ids=[1,6,10,13,14,20]
+$ curl "$API/loans?keyword=%20Clean%20Code"
+200 count=3 ids=[2,9,15]
+$ curl "$API/loans?keyword=%20%20"
+200 count=20 ids=[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20]
+
+# Filter by member
+$ curl "$API/loans?memberId=1"
+200 count=5 ids=[1,5,13,16,19]
+$ curl "$API/loans?memberId=1&status=RESERVED"
+200 count=2 ids=[1,19]
+$ curl "$API/loans?memberId=1&status=RESERVED&keyword=harry"
+200 count=1 ids=[1]
+$ curl "$API/loans?memberId=3&status=CANCELLED"
+200 count=0 ids=[]
+$ curl "$API/loans?memberId=abc"
+400 {"error":"memberId must be a positive whole number"}
+$ curl "$API/loans?memberId=0"
+400 {"error":"memberId must be a positive whole number"}
+$ curl "$API/loans?memberId=-1"
+400 {"error":"memberId must be a positive whole number"}
+$ curl "$API/loans?memberId=1.5"
+400 {"error":"memberId must be a positive whole number"}
+$ curl "$API/loans?memberId=99"
+404 {"error":"Member not found"}
+$ curl "$API/loans?memberId=99999999999999999999"
+404 {"error":"Member not found"}
+
+# Pick up
+$ curl -X POST "$API/loans/1/pickup"
+200 {"id":1,"status":"BORROWED","borrowDate":"2026-12-22","dueDate":"2027-01-05"}
+$ curl -X POST "$API/loans/4/pickup"
+200 {"id":4,"status":"BORROWED","borrowDate":"2026-12-20","dueDate":"2027-01-03"}
+$ curl -X POST "$API/loans/2/pickup"
+409 {"error":"Loan cannot be picked up before 2026-12-24"}
+$ curl -X POST "$API/loans/3/pickup"
+409 {"error":"Hold period ended on 2026-12-20"}
+$ curl -X POST "$API/loans/5/pickup"
+409 {"error":"Only RESERVED loans can be picked up"}
+$ curl -X POST "$API/loans/13/pickup"
+409 {"error":"Only RESERVED loans can be picked up"}
+$ curl -X POST "$API/loans/12/pickup"
+409 {"error":"Only RESERVED loans can be picked up"}
+$ curl -X POST "$API/loans/1/pickup"
+409 {"error":"Only RESERVED loans can be picked up"}
+$ curl -X POST "$API/loans/999/pickup"
+404 {"error":"Loan not found"}
+$ curl -X POST "$API/loans/abc/pickup"
+400 {"error":"id has an invalid value"}
+
+# Existing features still work
+$ curl "$API/loans?status=WRONG"
+400 {"error":"Invalid status filter"}
+$ curl -X POST "$API/loans" -d '{"memberId":2,"bookId":1,"borrowDate":"2026-12-24"}'
+201 {"id":21,"status":"RESERVED","borrowDate":"2026-12-24","dueDate":"2027-01-07"}
+$ curl -X POST "$API/loans" -d '{"memberId":1,"bookId":1,"borrowDate":"2026-12-24"}'
+409 {"error":"A member holds at most 3 loans (RESERVED or BORROWED)"}
 ```
+
+### 2.2. Gọi API trên bộ dữ liệu khác
+
+Kiểm tra mã không viết cứng dữ liệu mẫu: sách 210 "ĐẮC NHÂN TÂM" và 355, thành viên 1200 và 1201, phiếu 900–904, `BOOKNEST_TODAY=2027-03-01`, Backend cổng 8081. Ngày hẹn lấy của phiếu 900–904 lần lượt là 03-02, 03-01, 02-27, 02-26 và 02-20 (phiếu 904 đang BORROWED). Từ khoá là `đắc nhân` và ` ĐẮC` đã mã hoá URL.
+
+```text
+{"ok":true,"today":"2027-03-01"}
+$ GET /loans?keyword=%C4%91%E1%BA%AFc%20nh%C3%A2n
+200 count=3 ids=[900,901,903]
+$ GET /loans?memberId=1200&status=RESERVED&keyword=%20%C4%90%E1%BA%AEC
+200 count=2 ids=[900,901]
+$ GET /loans?memberId=1
+404 {"error":"Member not found"}
+$ POST /loans/900/pickup
+409 {"error":"Loan cannot be picked up before 2027-03-02"}
+$ POST /loans/901/pickup
+200 {"id":901,"status":"BORROWED","borrowDate":"2027-03-01","dueDate":"2027-03-15"}
+$ POST /loans/902/pickup
+200 {"id":902,"status":"BORROWED","borrowDate":"2027-02-27","dueDate":"2027-03-13"}
+$ POST /loans/903/pickup
+409 {"error":"Hold period ended on 2027-02-28"}
+$ POST /loans/904/pickup
+409 {"error":"Only RESERVED loans can be picked up"}
+$ POST /loans/1/pickup
+404 {"error":"Loan not found"}
+```
+
+### 2.3. Ảnh chụp giao diện
+
+Tìm `harry`: ra 6 phiếu Harry Potter.
+
+![Tìm harry: ra 6 phiếu Harry Potter](evidence/4.1/01-search-harry.png)
+
+Tìm ` Clean Code` có dấu cách ở đầu: ra phiếu 2, 9, 15.
+
+![Tìm  Clean Code có dấu cách ở đầu: ra phiếu 2, 9, 15](evidence/4.1/02-search-leading-space.png)
+
+Lọc cùng lúc trạng thái Đã đặt, thành viên Nguyen Thu Trang và từ khoá `harry`: còn phiếu 1.
+
+![Lọc cùng lúc trạng thái Đã đặt, thành viên Nguyen Thu Trang và từ khoá harry: còn phiếu 1](evidence/4.1/03-combined-filters.png)
+
+Nhận sách phiếu 1 thành công: phiếu rời khỏi danh sách Đã đặt.
+
+![Nhận sách phiếu 1 thành công: phiếu rời khỏi danh sách Đã đặt](evidence/4.1/04-pickup-success.png)
+
+Nhận phiếu 2 (hẹn 2026-12-24): bị từ chối vì chưa tới ngày.
+
+![Nhận phiếu 2 (hẹn 2026-12-24): bị từ chối vì chưa tới ngày](evidence/4.1/05-pickup-too-early.png)
+
+Nhận phiếu 3 (hẹn 2026-12-18): bị từ chối vì hết hạn giữ.
+
+![Nhận phiếu 3 (hẹn 2026-12-18): bị từ chối vì hết hạn giữ](evidence/4.1/06-pickup-hold-expired.png)
 
 ---
 

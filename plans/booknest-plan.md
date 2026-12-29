@@ -4,7 +4,7 @@ Làm lần lượt từng mục; kế hoạch của mục sau được thêm khi
 
 | Mục | Tình trạng |
 |---|---|
-| 4.1 Tìm sách, lọc theo thành viên, nhận sách | Có kế hoạch, chưa làm |
+| 4.1 Tìm sách, lọc theo thành viên, nhận sách | Đã làm xong |
 | 4.2 Gia hạn và lịch sử | Chưa có |
 | 4.3 Trả sách và báo cáo | Chưa có |
 
@@ -59,6 +59,7 @@ Làm lần lượt từng mục; kế hoạch của mục sau được thêm khi
 | `backend/src/test/java/com/booknest/controller/LoanControllerTest.java` | 2, 3 | Tạo mới: test mã HTTP và body lỗi |
 | `frontend/src/api/loansApi.js`, `frontend/src/App.jsx` | 4 | Ô lọc, nút Nhận sách |
 | `AGENTS.md`, `submission.md`, tệp này | 3, 5 | Tài liệu và bằng chứng |
+| `evidence/4.1/` | 5 | Tạo mới: script gọi API và ảnh chụp giao diện |
 
 Đường dẫn `backend/`, `frontend/` tính từ `booknest-library/`; `...` là `src/main/java/com/booknest`.
 
@@ -82,7 +83,7 @@ Làm lần lượt từng mục; kế hoạch của mục sau được thêm khi
 
 **Giao diện mã:** giữ nguyên `List<Loan> listLoans(String statusFilter, String keywordFilter)`.
 
-- [ ] **1.1. Viết test.** Dữ liệu giả gồm bốn phiếu:
+- [x] **1.1. Viết test.** Dữ liệu giả gồm bốn phiếu:
 
   | Phiếu | Tên sách | Trạng thái |
   |---|---|---|
@@ -102,10 +103,10 @@ Làm lần lượt từng mục; kế hoạch của mục sau được thêm khi
   | `specialCharactersAreLiteral` | – | `%`, `_`, `(vol. 1)` | 4 |
   | `unmatchedKeywordReturnsEmptyList` | – | `zzz` | rỗng |
 
-- [ ] **1.2. Chạy, thấy hỏng đúng lý do.** `.\gradlew.bat test --tests "com.booknest.service.LoanServiceTest"`. Các test về hoa thường, khoảng trắng và tiếng Việt phải hỏng. `innerSpacesArePreserved` và `unmatchedKeywordReturnsEmptyList` đạt ngay, vì chúng giữ hành vi đang đúng.
-- [ ] **1.3. Sửa mã.** Chuẩn hoá từ khoá một lần bằng `strip()` và `toLowerCase(Locale.ROOT)`; so với tên sách cũng đổi sang chữ thường bằng `Locale.ROOT`. Dùng `Locale.ROOT` để kết quả không phụ thuộc ngôn ngữ của máy chấm.
-- [ ] **1.4. Chạy lại** cả bộ test: đạt hết.
-- [ ] **1.5. Commit:** `fix: make title search case-insensitive and trim keyword`
+- [x] **1.2. Chạy, thấy hỏng đúng lý do.** `.\gradlew.bat test --tests "com.booknest.service.LoanServiceTest"`. Các test về hoa thường, khoảng trắng và tiếng Việt phải hỏng. `innerSpacesArePreserved` và `unmatchedKeywordReturnsEmptyList` đạt ngay, vì chúng giữ hành vi đang đúng.
+- [x] **1.3. Sửa mã.** Chuẩn hoá từ khoá một lần bằng `strip()` và `toLowerCase(Locale.ROOT)`; so với tên sách cũng đổi sang chữ thường bằng `Locale.ROOT`. Dùng `Locale.ROOT` để kết quả không phụ thuộc ngôn ngữ của máy chấm.
+- [x] **1.4. Chạy lại** cả bộ test: đạt hết.
+- [x] **1.5. Commit:** `fix: make title search case-insensitive and trim keyword`
 
 ## Việc 2: Lọc theo thành viên
 
@@ -116,7 +117,7 @@ Làm lần lượt từng mục; kế hoạch của mục sau được thêm khi
 - `List<Loan> listLoans(String statusFilter, String keywordFilter, String memberIdFilter)`; sửa các lời gọi hai tham số ở Việc 1.
 - Controller nhận `@RequestParam(required = false) String memberId`. Dùng `String` chứ không dùng `Long`, để tự phân biệt giá trị sai (400) với số quá lớn (404).
 
-- [ ] **2.1. Viết test quy tắc** (`LoanServiceTest`). Thành viên 1 có phiếu 1 và 3, thành viên 2 có phiếu 2 và 4, thành viên 3 không có phiếu.
+- [x] **2.1. Viết test quy tắc** (`LoanServiceTest`). Thành viên 1 có phiếu 1 và 3, thành viên 2 có phiếu 2 và 4, thành viên 3 không có phiếu.
 
   | Test | Bộ lọc | Id mong đợi |
   |---|---|---|
@@ -126,7 +127,7 @@ Làm lần lượt từng mục; kế hoạch của mục sau được thêm khi
   | `leadingZerosAreStillAWholeNumber` | `memberId=001` | 1, 3 |
   | `memberWithoutLoansGetsEmptyList` | `memberId=3` | rỗng |
 
-- [ ] **2.2. Viết test HTTP** (`LoanControllerTest`), kiểm cả mã trạng thái và `$.error`.
+- [x] **2.2. Viết test HTTP** (`LoanControllerTest`), kiểm cả mã trạng thái và `$.error`.
 
   | Test | Yêu cầu | Kết quả |
   |---|---|---|
@@ -136,10 +137,10 @@ Làm lần lượt từng mục; kế hoạch của mục sau được thêm khi
   | `invalidStatusWinsOverUnknownMember` | `status=WRONG&memberId=99` | 400, `Invalid status filter` |
   | `invalidMemberIdWinsEvenWhenNoLoanMatches` | `keyword=zzz&memberId=abc` | 400 |
 
-- [ ] **2.3. Chạy, thấy hỏng.** Trước tiên thêm tham số thứ ba nhưng chưa xử lý để mã biên dịch được; test phải hỏng vì sai kết quả, không phải vì lỗi biên dịch.
-- [ ] **2.4. Viết mã.** Kiểm theo thứ tự: `status` → định dạng `memberId` → thành viên có tồn tại → lọc. Chỉ nhận chuỗi khớp `[0-9]+` và khác 0. Dùng `BigInteger` để so với `Long.MAX_VALUE`; vượt quá thì trả 404, không để `NumberFormatException` thành lỗi 500. So sánh id bằng `equals`, vì `==` trên `Long` sai với giá trị trên 127.
-- [ ] **2.5. Chạy lại** cả bộ test: đạt hết.
-- [ ] **2.6. Commit:** `feat: filter loans by member`
+- [x] **2.3. Chạy, thấy hỏng.** Trước tiên thêm tham số thứ ba nhưng chưa xử lý để mã biên dịch được; test phải hỏng vì sai kết quả, không phải vì lỗi biên dịch.
+- [x] **2.4. Viết mã.** Kiểm theo thứ tự: `status` → định dạng `memberId` → thành viên có tồn tại → lọc. Chỉ nhận chuỗi khớp `[0-9]+` và khác 0. Dùng `BigInteger` để so với `Long.MAX_VALUE`; vượt quá thì trả 404, không để `NumberFormatException` thành lỗi 500. So sánh id bằng `equals`, vì `==` trên `Long` sai với giá trị trên 127.
+- [x] **2.5. Chạy lại** cả bộ test: đạt hết.
+- [x] **2.6. Commit:** `feat: filter loans by member`
 
 ## Việc 3: Nhận sách
 
@@ -151,7 +152,7 @@ Làm lần lượt từng mục; kế hoạch của mục sau được thêm khi
 - `Loan pickUpLoan(Long loanId)`
 - `POST /api/loans/{id}/pickup` → 200, `{ "loan": {...} }`
 
-- [ ] **3.1. Viết test quy tắc.**
+- [x] **3.1. Viết test quy tắc.**
 
   Khoảng ngày (`picksUpWithinHoldPeriod`, `rejectsPickupOutsideHoldPeriod`):
 
@@ -176,7 +177,7 @@ Làm lần lượt từng mục; kế hoạch của mục sau được thêm khi
   | `secondPickupIsRejected` | Nhận hai lần liên tiếp: lần hai 409 |
   | `rejectedPickupIsNotSaved` | Mọi ca bị từ chối: phiếu giữ trạng thái cũ và không gọi `save` |
 
-- [ ] **3.2. Viết test HTTP.**
+- [x] **3.2. Viết test HTTP.**
 
   | Yêu cầu | Kết quả |
   |---|---|
@@ -184,11 +185,11 @@ Làm lần lượt từng mục; kế hoạch của mục sau được thêm khi
   | `POST /api/loans/999/pickup`, và `/0/`, `/-1/` | 404, `Loan not found` |
   | `POST /api/loans/abc/pickup`, `/1.5/` | 400, `id has an invalid value` |
 
-- [ ] **3.3. Chạy, thấy hỏng.** Tạo khung `pickUpLoan` trả phiếu nguyên trạng và endpoint tương ứng để test hỏng vì sai hành vi.
-- [ ] **3.4. Viết mã.** Thứ tự kiểm: tồn tại → trạng thái → khoảng ngày. Trong `GlobalExceptionHandler`, bắt `MethodArgumentTypeMismatchException` và trả 400 với `<tên tham số> has an invalid value`. `id` vượt kiểu `long` cũng rơi vào lỗi này; chấp nhận 400 vì đây là đường dẫn sai, không phải bộ lọc.
-- [ ] **3.5. Chạy lại** `.\gradlew.bat build`: đạt hết.
-- [ ] **3.6. Cập nhật `AGENTS.md`:** bảng API (`memberId`, `pickup`) và câu mô tả những lỗi handler đang bắt.
-- [ ] **3.7. Commit:** `feat: add loan pickup within the hold period`
+- [x] **3.3. Chạy, thấy hỏng.** Tạo khung `pickUpLoan` trả phiếu nguyên trạng và endpoint tương ứng để test hỏng vì sai hành vi.
+- [x] **3.4. Viết mã.** Thứ tự kiểm: tồn tại → trạng thái → khoảng ngày. Trong `GlobalExceptionHandler`, bắt `MethodArgumentTypeMismatchException` và trả 400 với `<tên tham số> has an invalid value`. `id` vượt kiểu `long` cũng rơi vào lỗi này; chấp nhận 400 vì đây là đường dẫn sai, không phải bộ lọc.
+- [x] **3.5. Chạy lại** `.\gradlew.bat build`: đạt hết.
+- [x] **3.6. Cập nhật `AGENTS.md`:** bảng API (`memberId`, `pickup`) và câu mô tả những lỗi handler đang bắt.
+- [x] **3.7. Commit:** `feat: add loan pickup within the hold period`
 
 ## Việc 4: Giao diện
 
@@ -199,11 +200,11 @@ Làm lần lượt từng mục; kế hoạch của mục sau được thêm khi
 - `fetchLoans({ status, keyword, memberId })`: chỉ gửi `memberId` khi khác rỗng.
 - `pickUpLoan(loanId)`: gọi `POST /api/loans/${loanId}/pickup`.
 
-- [ ] **4.1. Ô chọn thành viên** trong `filter-row`: mục đầu "Tất cả thành viên" có giá trị rỗng, các mục sau lấy từ `members`. Thêm `memberId: ""` vào state `filters`.
-- [ ] **4.2. Nút Nhận sách:** thêm cột "Thao tác", nút chỉ có ở phiếu `RESERVED`. Nút bị khoá trong lúc chờ phản hồi.
-- [ ] **4.3. Sau khi nhận:** hiện `Đã nhận sách phiếu #<id>: <tên sách>`, rồi gọi `refreshList()` với bộ lọc đang chọn. Khi lỗi, hiện thông báo của Backend và cũng tải lại bảng, vì phiếu có thể vừa đổi ở máy khác.
-- [ ] **4.4. Chống kết quả cũ ghi đè:** `refreshList` đánh số từng lần gọi bằng `useRef` và bỏ qua phản hồi, kể cả lỗi, không thuộc lần gọi mới nhất.
-- [ ] **4.5. Kiểm:** `npm run build` không lỗi. Trên trình duyệt:
+- [x] **4.1. Ô chọn thành viên** trong `filter-row`: mục đầu "Tất cả thành viên" có giá trị rỗng, các mục sau lấy từ `members`. Thêm `memberId: ""` vào state `filters`.
+- [x] **4.2. Nút Nhận sách:** thêm cột "Thao tác", nút chỉ có ở phiếu `RESERVED`. Nút bị khoá trong lúc chờ phản hồi.
+- [x] **4.3. Sau khi nhận:** hiện `Đã nhận sách phiếu #<id>: <tên sách>`, rồi gọi `refreshList()` với bộ lọc đang chọn. Khi lỗi, hiện thông báo của Backend và cũng tải lại bảng, vì phiếu có thể vừa đổi ở máy khác.
+- [x] **4.4. Chống kết quả cũ ghi đè:** `refreshList` đánh số từng lần gọi bằng `useRef` và bỏ qua phản hồi, kể cả lỗi, không thuộc lần gọi mới nhất.
+- [x] **4.5. Kiểm:** `npm run build` không lỗi. Trên trình duyệt:
 
   | Thao tác | Mong đợi |
   |---|---|
@@ -215,14 +216,14 @@ Làm lần lượt từng mục; kế hoạch của mục sau được thêm khi
   | Làm chậm phản hồi của `h`, rồi gõ tiếp `harry` | Bảng giữ kết quả của `harry` |
   | Tạo phiếu mới | Chức năng cũ vẫn chạy |
 
-- [ ] **4.6. Commit:** `feat: add member filter and pickup button to loan table`
+- [x] **4.6. Commit:** `feat: add member filter and pickup button to loan table`
 
 ## Việc 5: Chạy thật và ghi bằng chứng
 
 **Tệp:** `submission.md` (mục 2), tệp này.
 
-- [ ] **5.1. Dựng CSDL tạm** `booknest_verify` từ bản sao `init.sql` đã đổi tên schema. Chạy Backend với biến môi trường `DB_URL` trỏ vào schema này, biến môi trường được ưu tiên hơn `.env`. `booknest_db` không bị đụng tới.
-- [ ] **5.2. Chạy trên dữ liệu mẫu** bằng `curl`, giữ nguyên đầu ra:
+- [x] **5.1. Dựng CSDL tạm** là một MySQL riêng ở cổng 3307, nạp `init.sql` nguyên bản. Chạy Backend với biến môi trường `DB_URL` trỏ vào đó, biến môi trường được ưu tiên hơn `.env`. `booknest_db` ở cổng 3306 không bị đụng tới. (Ban đầu định dùng schema tạm trên cổng 3306, nhưng `.env` còn mật khẩu mẫu nên không đăng nhập được.)
+- [x] **5.2. Chạy trên dữ liệu mẫu** bằng `curl`, giữ nguyên đầu ra:
 
   | Ca | Mong đợi |
   |---|---|
@@ -244,9 +245,9 @@ Làm lần lượt từng mục; kế hoạch của mục sau được thêm khi
   | Nhận phiếu 999 | 404 |
   | Nhận phiếu `abc` | 400 |
 
-- [ ] **5.3. Chạy trên bộ dữ liệu khác:** id không liên tục, có id trên 127, tên sách tiếng Việt, `BOOKNEST_TODAY=2027-03-01` đặt bằng biến môi trường. Lặp lại một ca tìm, một ca lọc kết hợp, bốn mốc ngày biên. Đạt thì mới chắc mã không viết cứng dữ liệu mẫu.
-- [ ] **5.4. Kiểm chức năng cũ:** `GET /api/health`, `/api/books`, `/api/members`; `POST /api/loans` thành công (201) và khi thành viên đã giữ đủ 3 phiếu (409).
-- [ ] **5.5. Ghi `submission.md`:** lệnh và đầu ra thật của 5.2. Kết quả khác bảng thì tìm nguyên nhân và sửa mã, không sửa bằng chứng.
-- [ ] **5.6. Dọn dẹp:** tắt Backend và Frontend đã bật, xoá schema tạm `booknest_verify`.
+- [x] **5.3. Chạy trên bộ dữ liệu khác:** id không liên tục, có id trên 127, tên sách tiếng Việt, `BOOKNEST_TODAY=2027-03-01` đặt bằng biến môi trường. Lặp lại một ca tìm, một ca lọc kết hợp, bốn mốc ngày biên. Đạt thì mới chắc mã không viết cứng dữ liệu mẫu.
+- [x] **5.4. Kiểm chức năng cũ:** `GET /api/health`, `/api/books`, `/api/members`; `POST /api/loans` thành công (201) và khi thành viên đã giữ đủ 3 phiếu (409).
+- [x] **5.5. Ghi `submission.md`:** lệnh và đầu ra thật của 5.2. Kết quả khác bảng thì tìm nguyên nhân và sửa mã, không sửa bằng chứng.
+- [ ] **5.6. Dọn dẹp:** tắt Backend và Frontend đã bật, tắt MySQL tạm.
 - [ ] **5.7. Kiểm phạm vi:** `git diff --stat master` chỉ có các tệp trong bảng "Tệp thay đổi" và `spec/`; `git status` sạch.
 - [ ] **5.8. Commit:** `docs: record test evidence for section 4.1`
