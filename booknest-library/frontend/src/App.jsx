@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { createLoan, fetchBooks, fetchHealth, fetchLoans, fetchMembers } from "./api/loansApi";
+import { useEffect, useRef, useState } from "react";
+import { createLoan, fetchBooks, fetchHealth, fetchLoans, fetchMembers, pickUpLoan } from "./api/loansApi";
 
 const INITIAL_FORM = {
   memberId: "1",
@@ -22,20 +22,27 @@ export default function App() {
   const [members, setMembers] = useState([]);
   const [loans, setLoans] = useState([]);
   const [form, setForm] = useState(INITIAL_FORM);
-  const [filters, setFilters] = useState({ status: "", keyword: "" });
+  const [filters, setFilters] = useState({ status: "", keyword: "", memberId: "" });
   const [banner, setBanner] = useState(null);
+  const [pickingUpId, setPickingUpId] = useState(null);
+  const latestRefresh = useRef(0);
+  const latestFilters = useRef(filters);
 
-  async function refreshList(nextFilters = filters) {
+  async function refreshList() {
+    // Fast typing sends overlapping requests; only the newest one may update the screen.
+    const refreshId = ++latestRefresh.current;
     try {
       const [healthData, loansData, membersData] = await Promise.all([
         fetchHealth(),
-        fetchLoans(nextFilters),
+        fetchLoans(latestFilters.current),
         fetchMembers(),
       ]);
+      if (refreshId !== latestRefresh.current) return;
       setToday(healthData.today);
       setLoans(loansData.loans);
       setMembers(membersData.members);
     } catch (err) {
+      if (refreshId !== latestRefresh.current) return;
       setBanner({ type: "err", text: err.message });
     }
   }
@@ -59,10 +66,23 @@ export default function App() {
     }
   }
 
+  async function handlePickUp(loan) {
+    setPickingUpId(loan.id);
+    try {
+      await pickUpLoan(loan.id);
+      setBanner({ type: "ok", text: `Đã nhận sách phiếu #${loan.id}: ${loan.book?.title}` });
+    } catch (err) {
+      setBanner({ type: "err", text: err.message });
+    }
+    await refreshList();
+    setPickingUpId(null);
+  }
+
   function changeFilter(field, value) {
-    const next = { ...filters, [field]: value };
+    const next = { ...latestFilters.current, [field]: value };
+    latestFilters.current = next;
     setFilters(next);
-    refreshList(next);
+    refreshList();
   }
 
   return (
@@ -104,6 +124,12 @@ export default function App() {
               <option key={value} value={value}>{label}</option>
             ))}
           </select>
+          <select value={filters.memberId} onChange={(e) => changeFilter("memberId", e.target.value)}>
+            <option value="">Tất cả thành viên</option>
+            {members.map((member) => (
+              <option key={member.id} value={member.id}>{member.fullName}</option>
+            ))}
+          </select>
           <input
             placeholder="Tìm theo tên sách"
             value={filters.keyword}
@@ -113,7 +139,7 @@ export default function App() {
         <table>
           <thead>
             <tr>
-              <th>ID</th><th>Sách</th><th>Thành viên</th><th>Ngày mượn</th><th>Hạn trả</th><th>Phạt</th><th>Trạng thái</th>
+              <th>ID</th><th>Sách</th><th>Thành viên</th><th>Ngày mượn</th><th>Hạn trả</th><th>Phạt</th><th>Trạng thái</th><th>Thao tác</th>
             </tr>
           </thead>
           <tbody>
@@ -126,6 +152,13 @@ export default function App() {
                 <td>{loan.dueDate}</td>
                 <td>{money(loan.renewalFine + loan.lateFine)}</td>
                 <td>{STATUS_LABELS[loan.status] || loan.status}</td>
+                <td>
+                  {loan.status === "RESERVED" && (
+                    <button type="button" disabled={pickingUpId !== null} onClick={() => handlePickUp(loan)}>
+                      Nhận sách
+                    </button>
+                  )}
+                </td>
               </tr>
             ))}
           </tbody>
