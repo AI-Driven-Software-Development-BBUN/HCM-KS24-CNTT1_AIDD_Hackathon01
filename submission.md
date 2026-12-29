@@ -3,7 +3,7 @@
 - **Mã đề:** 04
 - **Họ và tên:** Trần Võ Hữu Tài
 - **Lớp:** HCM-KS24-CNTT1
-- **Link repository GitHub:**
+- **Link repository GitHub:** https://github.com/AI-Driven-Software-Development-BBUN/HCM-KS24-CNTT1_AIDD_Hackathon01
 - **Hệ điều hành:** Windows
 - **Phiên bản Java, Node.js:**
 java version : 1.8.0_51
@@ -731,9 +731,9 @@ Ngày bắt đầu sau ngày kết thúc: hiện lỗi, không còn bảng cũ.
 
 | STT | Đoạn mã lỗi | Hậu quả khi chạy thật (ví dụ bằng dữ liệu mẫu) | Cách sửa đúng |
 |---|---|---|---|
-| 1 | | | |
-| 2 | | | |
-| 3 | | | |
+| 1 | `LoanService.renewLoan` không kiểm tra trạng thái: sau `Loan loan = findLoan(loanId);` là tính ngay `overdueDays`, không có điều kiện `loan.getStatus() != LoanStatus.BORROWED`. | Phiếu chưa nhận sách, đã trả hoặc đã huỷ vẫn gia hạn được. VD phiếu 12 (`CANCELLED`, hạn 2026-12-29) gửi `extraDays = 3`: trả 200, hạn thành 2027-01-01, `renewalCount` = 1. Phiếu 1 (`RESERVED`) cũng bị dời hạn dù sách chưa được lấy. Đúng ra cả hai phải là 409. | Ngay sau `findLoan`, thêm: `if (loan.getStatus() != LoanStatus.BORROWED) throw new ApiException(HttpStatus.CONFLICT, "Only BORROWED loans can be renewed");` |
+| 2 | Điều kiện hạn mức trong `renewLoan`: `if (usedDays + extraDays >= MEMBER_RENEWAL_DAY_QUOTA)` | Tổng đúng bằng 10 ngày bị từ chối, nên thực tế mỗi thành viên chỉ được 9 ngày. VD thành viên 3 đã dùng 7 ngày ở phiếu 9, gia hạn phiếu 10 thêm 3 ngày: 7 + 3 = 10, bị trả 409. Đúng ra phải 200 và hạn dời từ 2026-12-26 sang 2026-12-29. | Đổi `>=` thành `>`: `if (usedDays + extraDays > MEMBER_RENEWAL_DAY_QUOTA)`. Chỉ từ 11 ngày trở lên mới vượt hạn mức. |
+| 3 | Ghi lịch sử trong `renewLoan`: `log.setOldDueDate(loan.getDueDate());`, nằm sau `loan.setDueDate(newDueDate);` | Lúc này `loan` đã mang hạn mới, nên hạn cũ trong lịch sử luôn bằng hạn mới và hạn cũ thật bị mất. VD phiếu 6 (hạn 2026-12-19, trễ 3 ngày) gia hạn 7 ngày: lịch sử ghi `oldDueDate` = `newDueDate` = 2026-12-29, không giải thích được khoản phạt 15.000. Đúng ra `oldDueDate` là 2026-12-19. | Dùng biến đã lưu trước khi đổi hạn: `log.setOldDueDate(oldDueDate);` |
 
 ---
 
