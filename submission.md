@@ -741,10 +741,13 @@ Ngày bắt đầu sau ngày kết thúc: hiện lỗi, không còn bảng cũ.
 
 Dán kết quả `git log --oneline`, `git diff --stat <commit đầu> HEAD`, `git status` và `npm run build` (trong `frontend/`). Ghi 1–2 câu nhận xét: có tệp nào bị sửa ngoài phạm vi không.
 
-Kết quả dưới đây lấy tại commit `b62f5d0`, khi xong mục 4.1, 4.2 và 4.3. Commit sau đó chỉ cập nhật mục 6 này và kế hoạch.
+Kết quả dưới đây lấy tại commit `141f76d`, khi xong mục 4.1 đến 4.4. Commit sau đó chỉ cập nhật mục 6 này.
 
 ```text
 $ git log --oneline
+141f76d docs: add critique of the sample agent code
+46000ec fix: take create-form defaults from loaded data instead of sample values
+cd7cc6a docs: refresh git diff, build output and scope review after 4.3
 b62f5d0 docs: record test evidence for section 4.3
 52f2b1d feat: add member return report to the page
 13f0907 feat: add return panel with book condition
@@ -795,19 +798,19 @@ $ git diff --stat=120 68126b7 HEAD
  .../backend/src/main/java/com/booknest/repository/MemberRepository.java     |   8 +
  .../backend/src/main/java/com/booknest/service/LateFineCalculator.java      |  23 +
  .../backend/src/main/java/com/booknest/service/LoanService.java             |  49 ++-
- .../backend/src/main/java/com/booknest/service/MemberReportService.java     |  47 +++
+ .../backend/src/main/java/com/booknest/service/MemberReportService.java     |  47 ++
  .../backend/src/main/java/com/booknest/service/RenewalService.java          | 113 +++++
  .../backend/src/main/java/com/booknest/service/ReturnService.java           |  81 ++++
  .../backend/src/test/java/com/booknest/controller/LoanControllerTest.java   |  95 +++++
- .../src/test/java/com/booknest/controller/RenewalControllerTest.java        | 185 +++++++++
+ .../src/test/java/com/booknest/controller/RenewalControllerTest.java        | 185 ++++++++
  .../backend/src/test/java/com/booknest/controller/ReportControllerTest.java |  98 +++++
  .../backend/src/test/java/com/booknest/controller/ReturnControllerTest.java | 151 +++++++
  .../backend/src/test/java/com/booknest/service/LateFineCalculatorTest.java  |  45 ++
  .../backend/src/test/java/com/booknest/service/LoanServiceTest.java         | 245 +++++++++++
  .../backend/src/test/java/com/booknest/service/MemberReportServiceTest.java | 134 ++++++
- .../backend/src/test/java/com/booknest/service/RenewalServiceTest.java      | 324 +++++++++++++++
+ .../backend/src/test/java/com/booknest/service/RenewalServiceTest.java      | 324 ++++++++++++++
  .../backend/src/test/java/com/booknest/service/ReturnServiceTest.java       | 228 ++++++++++
- booknest-library/frontend/src/App.jsx                                       | 157 ++++++-
+ booknest-library/frontend/src/App.jsx                                       | 184 ++++++--
  booknest-library/frontend/src/api/loansApi.js                               |  35 +-
  booknest-library/frontend/src/components/RenewalPanel.jsx                   |  83 ++++
  booknest-library/frontend/src/components/ReturnPanel.jsx                    |  24 ++
@@ -842,10 +845,10 @@ $ git diff --stat=120 68126b7 HEAD
  evidence/4.3/other-dataset-cases.sh                                         |  20 +
  evidence/4.3/other-dataset.sql                                              |  60 +++
  evidence/4.3/same-member-returns.sh                                         |  15 +
- plans/booknest-plan.md                                                      | 806 ++++++++++++++++++++++++++++++++++++
- spec/booknest-spec.md                                                       | 347 ++++++++++++++++
- submission.md                                                               | 785 ++++++++++++++++++++++++++++++++++-
- 66 files changed, 4912 insertions(+), 38 deletions(-)
+ plans/booknest-plan.md                                                      | 806 +++++++++++++++++++++++++++++++++++
+ spec/booknest-spec.md                                                       | 348 +++++++++++++++
+ submission.md                                                               | 826 +++++++++++++++++++++++++++++++++++-
+ 66 files changed, 4965 insertions(+), 54 deletions(-)
 
 $ git status
 On branch feat/loan-return-report
@@ -864,8 +867,8 @@ rendering chunks...
 computing gzip size...
 dist/index.html                   0.42 kB │ gzip:  0.29 kB
 dist/assets/index-zRfP8v0z.css    1.23 kB │ gzip:  0.57 kB
-dist/assets/index-6OB-1wNm.js   153.38 kB │ gzip: 49.23 kB
-✓ built in 438ms
+dist/assets/index-CJewszeA.js   153.52 kB │ gzip: 49.28 kB
+✓ built in 461ms
 ```
 
 **Nhận xét phạm vi:** không có tệp nào bị sửa ngoài phạm vi.
@@ -873,4 +876,5 @@ dist/assets/index-6OB-1wNm.js   153.38 kB │ gzip: 49.23 kB
 - Mục 4.1 (tìm, lọc, nhận sách) đổi `LoanService.java`, `LoanController.java`, `GlobalExceptionHandler.java`, `App.jsx` và `loansApi.js`.
 - Mục 4.2 (gia hạn, lịch sử) chủ yếu là tệp mới: `RenewalService`, `RenewalController`, `LateFineCalculator`, `LoanRenewal`, `LoanRenewalRepository`, `RenewalResult`, `RenewalPanel.jsx`, `format.js`. Các tệp có sẵn chỉ thêm truy vấn vào `LoanRepository`, `MemberRepository`, thêm nút trong `App.jsx`, hàm gọi API trong `loansApi.js` và kiểu dáng trong `styles.css`.
 - Mục 4.3 (trả sách, báo cáo) cũng chủ yếu là tệp mới: `ReturnService`, `ReturnController`, `ReturnCondition`, `MemberReportService`, `ReportController`, `MemberReportRow`, `ReturnPanel.jsx`, `ReturnReport.jsx`. Các tệp có sẵn chỉ thêm một truy vấn vào `LoanRepository`, nút và phần báo cáo trong `App.jsx`, hai hàm gọi API trong `loansApi.js` và kiểu dáng trong `styles.css`.
+- `App.jsx` còn sửa form tạo phiếu có sẵn: giá trị mặc định viết cứng theo dữ liệu mẫu (thành viên 1, sách 1, ngày 2026-12-24) làm tạo phiếu bị lỗi trên bộ dữ liệu khác, nay lấy từ danh sách và ngày hệ thống.
 - Các tệp còn lại là test, tài liệu và bằng chứng. `init.sql`, `sample-agent.diff` và cấu hình build giữ nguyên.
