@@ -30,85 +30,146 @@ Ghi đầu vào và kết quả chạy thật: ca thành công và ca lỗi (VD:
 
 **Môi trường:** Backend cổng 8080, Frontend cổng 5173, MySQL 9.7 tạm ở cổng 3307 với dữ liệu của `init.sql`, `BOOKNEST_TODAY=2026-12-22`.
 
-### 2.1. Gọi API trên dữ liệu mẫu
+Lệnh chạy từ thư mục gốc repository bằng Git Bash. Dòng `#` là kỳ vọng theo đề, dòng `$` là lệnh, dòng dưới cùng là mã HTTP và kết quả thật. Danh sách phiếu rút gọn thành số lượng và id, phiếu đơn chỉ in 4 trường, body lỗi giữ nguyên.
+
+### 2.1. Ca thành công
 
 ```shell
-# từ thư mục gốc repository, dùng Git Bash; script in ra từng lệnh curl và kết quả
-API=http://localhost:8080/api
-bash evidence/4.1/api-cases.sh
+export API=http://localhost:8080/api
+bash evidence/4.1/api-cases.sh success
 ```
 
-Dòng đầu mỗi kết quả là mã HTTP. Danh sách phiếu được rút gọn thành số lượng và id; phiếu đơn chỉ in 4 trường; body lỗi giữ nguyên.
-
 ```text
-# Search by title
+# Không lọc: đủ 20 phiếu
 $ curl "$API/loans"
 200 count=20 ids=[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20]
+
+# Tìm harry (chữ thường): thấy phiếu 1 và 6
 $ curl "$API/loans?keyword=harry"
 200 count=6 ids=[1,6,10,13,14,20]
+
+# Tìm HARRY (chữ hoa): giống harry
 $ curl "$API/loans?keyword=HARRY"
 200 count=6 ids=[1,6,10,13,14,20]
+
+# Tìm " Clean Code" (dấu cách ở đầu): thấy phiếu 2
 $ curl "$API/loans?keyword=%20Clean%20Code"
 200 count=3 ids=[2,9,15]
+
+# Từ khoá chỉ có khoảng trắng: coi như không tìm
 $ curl "$API/loans?keyword=%20%20"
 200 count=20 ids=[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20]
 
-# Filter by member
+# Lọc thành viên 1
 $ curl "$API/loans?memberId=1"
 200 count=5 ids=[1,5,13,16,19]
+
+# Thành viên 1 + trạng thái RESERVED
 $ curl "$API/loans?memberId=1&status=RESERVED"
 200 count=2 ids=[1,19]
+
+# Thành viên 1 + trạng thái RESERVED + tên sách harry
 $ curl "$API/loans?memberId=1&status=RESERVED&keyword=harry"
 200 count=1 ids=[1]
+
+# Thành viên có thật nhưng không có phiếu khớp: danh sách rỗng
 $ curl "$API/loans?memberId=3&status=CANCELLED"
 200 count=0 ids=[]
+
+# Nhận phiếu 1, hẹn 12-22 (ngày giữ đầu tiên): BORROWED, hạn trả vẫn 2027-01-05
+$ curl -X POST "$API/loans/1/pickup"
+200 {"id":1,"status":"BORROWED","borrowDate":"2026-12-22","dueDate":"2027-01-05"}
+
+# Nhận phiếu 4, hẹn 12-20 (ngày giữ cuối cùng): BORROWED, hạn trả vẫn 2027-01-03
+$ curl -X POST "$API/loans/4/pickup"
+200 {"id":4,"status":"BORROWED","borrowDate":"2026-12-20","dueDate":"2027-01-03"}
+
+# Chức năng cũ: tạo phiếu đặt giữ, 201
+$ curl -X POST "$API/loans" -H 'Content-Type: application/json' -d '{"memberId":2,"bookId":1,"borrowDate":"2026-12-24"}'
+201 {"id":21,"status":"RESERVED","borrowDate":"2026-12-24","dueDate":"2027-01-07"}
+```
+
+### 2.2. Ca lỗi
+
+Chạy ngay sau các ca thành công, vì có ca nhận lại phiếu 1.
+
+```shell
+bash evidence/4.1/api-cases.sh error
+```
+
+```text
+# memberId là chữ: 400
 $ curl "$API/loans?memberId=abc"
 400 {"error":"memberId must be a positive whole number"}
+
+# memberId bằng 0: 400
 $ curl "$API/loans?memberId=0"
 400 {"error":"memberId must be a positive whole number"}
+
+# memberId âm: 400
 $ curl "$API/loans?memberId=-1"
 400 {"error":"memberId must be a positive whole number"}
+
+# memberId là số thập phân: 400
 $ curl "$API/loans?memberId=1.5"
 400 {"error":"memberId must be a positive whole number"}
+
+# Thành viên không tồn tại: 404
 $ curl "$API/loans?memberId=99"
 404 {"error":"Member not found"}
+
+# memberId vượt kiểu long: 404, không phải 500
 $ curl "$API/loans?memberId=99999999999999999999"
 404 {"error":"Member not found"}
 
-# Pick up
-$ curl -X POST "$API/loans/1/pickup"
-200 {"id":1,"status":"BORROWED","borrowDate":"2026-12-22","dueDate":"2027-01-05"}
-$ curl -X POST "$API/loans/4/pickup"
-200 {"id":4,"status":"BORROWED","borrowDate":"2026-12-20","dueDate":"2027-01-03"}
+# Chức năng cũ: status sai, 400
+$ curl "$API/loans?status=WRONG"
+400 {"error":"Invalid status filter"}
+
+# Nhận phiếu 2, hẹn 12-24, chưa tới ngày: 409
 $ curl -X POST "$API/loans/2/pickup"
 409 {"error":"Loan cannot be picked up before 2026-12-24"}
+
+# Nhận phiếu 3, hẹn 12-18, hết hạn giữ: 409
 $ curl -X POST "$API/loans/3/pickup"
 409 {"error":"Hold period ended on 2026-12-20"}
+
+# Nhận phiếu 5 đang BORROWED: 409
 $ curl -X POST "$API/loans/5/pickup"
 409 {"error":"Only RESERVED loans can be picked up"}
+
+# Nhận phiếu 13 đã RETURNED: 409
 $ curl -X POST "$API/loans/13/pickup"
 409 {"error":"Only RESERVED loans can be picked up"}
+
+# Nhận phiếu 12 đã CANCELLED: 409
 $ curl -X POST "$API/loans/12/pickup"
 409 {"error":"Only RESERVED loans can be picked up"}
+
+# Nhận lại phiếu 1 vừa nhận: 409
 $ curl -X POST "$API/loans/1/pickup"
 409 {"error":"Only RESERVED loans can be picked up"}
+
+# Phiếu không tồn tại: 404
 $ curl -X POST "$API/loans/999/pickup"
 404 {"error":"Loan not found"}
+
+# Mã phiếu không phải số: 400
 $ curl -X POST "$API/loans/abc/pickup"
 400 {"error":"id has an invalid value"}
 
-# Existing features still work
-$ curl "$API/loans?status=WRONG"
-400 {"error":"Invalid status filter"}
-$ curl -X POST "$API/loans" -d '{"memberId":2,"bookId":1,"borrowDate":"2026-12-24"}'
-201 {"id":21,"status":"RESERVED","borrowDate":"2026-12-24","dueDate":"2027-01-07"}
-$ curl -X POST "$API/loans" -d '{"memberId":1,"bookId":1,"borrowDate":"2026-12-24"}'
+# Phiếu 2 và 3 bị từ chối ở trên vẫn là RESERVED
+$ curl "$API/loans?status=RESERVED"
+200 count=4 ids=[2,3,19,21]
+
+# Chức năng cũ: thành viên đã giữ đủ 3 phiếu, 409
+$ curl -X POST "$API/loans" -H 'Content-Type: application/json' -d '{"memberId":1,"bookId":1,"borrowDate":"2026-12-24"}'
 409 {"error":"A member holds at most 3 loans (RESERVED or BORROWED)"}
 ```
 
-### 2.2. Gọi API trên bộ dữ liệu khác
+### 2.3. Chạy trên bộ dữ liệu khác
 
-Kiểm tra mã không viết cứng dữ liệu mẫu. Dữ liệu nạp từ `evidence/4.1/other-dataset.sql`, Backend chạy ở cổng 8081 với biến môi trường `BOOKNEST_TODAY=2027-03-01`. Gọi bằng `curl` như mục 2.1; `GET` và `POST` dưới đây là đường dẫn sau `http://localhost:8081/api`. Từ khoá là `đắc nhân` và ` ĐẮC` đã mã hoá URL.
+Kiểm tra mã không viết cứng dữ liệu mẫu. Dữ liệu nạp từ `evidence/4.1/other-dataset.sql`, Backend chạy ở cổng 8081 với biến môi trường `BOOKNEST_TODAY=2027-03-01`. Gọi bằng `curl`; `GET` và `POST` dưới đây là đường dẫn sau `http://localhost:8081/api`. Từ khoá là `đắc nhân` và ` ĐẮC` đã mã hoá URL.
 
 | Phiếu | Sách | Thành viên | Ngày hẹn lấy | Trạng thái |
 |---|---|---|---|---|
@@ -140,7 +201,7 @@ $ POST /loans/1/pickup
 404 {"error":"Loan not found"}
 ```
 
-### 2.3. Ảnh chụp giao diện
+### 2.4. Ảnh chụp giao diện
 
 Tìm `harry`: ra 6 phiếu Harry Potter.
 

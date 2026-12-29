@@ -106,7 +106,11 @@ Phiếu 17 cho thấy khi gia hạn lúc đã quá hạn, hạn trả mới tín
 
 - Trước khi viết mã phải có đủ: tệp quy ước này; đặc tả nêu trường hợp biên, phạm vi không làm và quy tắc tự quyết ở mục 4.3 (trả sách hỏng nhẹ); kế hoạch chia thành từng bước, mỗi bước có cách kiểm.
 - Quy tắc trả sách hỏng nhẹ do người dùng quyết định. Agent được đề xuất phương án, không được tự chốt.
-- `submission.md` ghi đầu vào và kết quả chạy thật, gồm cả ca thành công và ca lỗi của mục 4.1, 4.2, 4.3. Không chép lời báo cáo của agent thay cho kết quả chạy.
+- Bằng chứng trong `submission.md` được chấm 3 điểm cho mỗi mục 4.1, 4.2, 4.3, và 3 điểm cho `git diff --stat` kèm nhận xét phạm vi. Cách viết, lấy mục 2 làm mẫu:
+  - tách riêng ca thành công và ca lỗi; mỗi ca có kỳ vọng theo đề, lệnh đã chạy và đầu ra thật;
+  - lệnh đặt trong script `evidence/<mục>/` để chạy lại được, kèm ảnh chụp giao diện;
+  - chép nguyên đầu ra, không chép lời báo cáo của agent. Đầu ra khác kỳ vọng thì sửa mã, không sửa bằng chứng;
+  - chạy lại các lệnh git và `npm run build` ở mục 6 sau commit mã cuối cùng, vì kết quả cũ sẽ thiếu tệp.
 - Commit đầu tiên là starter-kit chưa sửa, sau đó có ít nhất 3 commit theo tiến độ.
 - Khi nộp: `npm run build` trong `frontend/` không lỗi, `git status` sạch, `git diff --stat <commit đầu> HEAD` không có tệp ngoài phạm vi.
 - Không commit `.env`, `backend/build/`, `backend/.gradle/`, `frontend/node_modules/`.
