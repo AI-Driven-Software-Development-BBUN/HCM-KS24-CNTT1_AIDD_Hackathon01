@@ -28,7 +28,7 @@ Quyết định trả sách hỏng nhẹ (mục 4.3): spec/booknest-spec.md, m�
 
 Ghi đầu vào và kết quả chạy thật: ca thành công và ca lỗi (VD: tìm `harry`, tìm có khoảng trắng ở đầu, lọc thành viên kết hợp trạng thái, `memberId` sai, nhận sách chưa tới ngày, nhận sách hết hạn giữ, phiếu không tồn tại).
 
-**Môi trường:** Backend cổng 8080, Frontend cổng 5173, MySQL 9.7 vừa nạp `init.sql`, `BOOKNEST_TODAY=2026-12-22`.
+**Môi trường:** Backend cổng 8080, Frontend cổng 5173, MySQL 9.7 tạm ở cổng 3307 với dữ liệu của `init.sql`, `BOOKNEST_TODAY=2026-12-22`.
 
 ### 2.1. Gọi API trên dữ liệu mẫu
 
@@ -108,7 +108,15 @@ $ curl -X POST "$API/loans" -d '{"memberId":1,"bookId":1,"borrowDate":"2026-12-2
 
 ### 2.2. Gọi API trên bộ dữ liệu khác
 
-Kiểm tra mã không viết cứng dữ liệu mẫu: sách 210 "ĐẮC NHÂN TÂM" và 355, thành viên 1200 và 1201, phiếu 900–904, `BOOKNEST_TODAY=2027-03-01`, Backend cổng 8081. Ngày hẹn lấy của phiếu 900–904 lần lượt là 03-02, 03-01, 02-27, 02-26 và 02-20 (phiếu 904 đang BORROWED). Từ khoá là `đắc nhân` và ` ĐẮC` đã mã hoá URL.
+Kiểm tra mã không viết cứng dữ liệu mẫu. Dữ liệu nạp từ `evidence/4.1/other-dataset.sql`, Backend chạy ở cổng 8081 với biến môi trường `BOOKNEST_TODAY=2027-03-01`. Gọi bằng `curl` như mục 2.1; `GET` và `POST` dưới đây là đường dẫn sau `http://localhost:8081/api`. Từ khoá là `đắc nhân` và ` ĐẮC` đã mã hoá URL.
+
+| Phiếu | Sách | Thành viên | Ngày hẹn lấy | Trạng thái |
+|---|---|---|---|---|
+| 900 | ĐẮC NHÂN TÂM | 1200 | 2027-03-02 | RESERVED |
+| 901 | ĐẮC NHÂN TÂM | 1200 | 2027-03-01 | RESERVED |
+| 902 | Dế Mèn Phiêu Lưu Ký | 1200 | 2027-02-27 | RESERVED |
+| 903 | ĐẮC NHÂN TÂM | 1201 | 2027-02-26 | RESERVED |
+| 904 | Dế Mèn Phiêu Lưu Ký | 1201 | 2027-02-20 | BORROWED |
 
 ```text
 {"ok":true,"today":"2027-03-01"}

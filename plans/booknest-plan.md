@@ -59,7 +59,7 @@ Làm lần lượt từng mục; kế hoạch của mục sau được thêm khi
 | `backend/src/test/java/com/booknest/controller/LoanControllerTest.java` | 2, 3 | Tạo mới: test mã HTTP và body lỗi |
 | `frontend/src/api/loansApi.js`, `frontend/src/App.jsx` | 4 | Ô lọc, nút Nhận sách |
 | `AGENTS.md`, `submission.md`, tệp này | 3, 5 | Tài liệu và bằng chứng |
-| `evidence/4.1/` | 5 | Tạo mới: script gọi API và ảnh chụp giao diện |
+| `evidence/4.1/` | 5 | Tạo mới: script gọi API, bộ dữ liệu thứ hai và ảnh chụp giao diện |
 
 Đường dẫn `backend/`, `frontend/` tính từ `booknest-library/`; `...` là `src/main/java/com/booknest`.
 
@@ -135,7 +135,7 @@ Làm lần lượt từng mục; kế hoạch của mục sau được thêm khi
   | `returns404ForUnknownMember` | `memberId=99` | 404, `Member not found` |
   | `returns404ForMemberIdBeyondLongRange` | `memberId` = `9223372036854775808`, `99999999999999999999` | 404, `Member not found` |
   | `invalidStatusWinsOverUnknownMember` | `status=WRONG&memberId=99` | 400, `Invalid status filter` |
-  | `invalidMemberIdWinsEvenWhenNoLoanMatches` | `keyword=zzz&memberId=abc` | 400 |
+  | `invalidMemberIdIsRejectedEvenWhenNoLoanMatches` | `keyword=zzz&memberId=abc` | 400 |
 
 - [x] **2.3. Chạy, thấy hỏng.** Trước tiên thêm tham số thứ ba nhưng chưa xử lý để mã biên dịch được; test phải hỏng vì sai kết quả, không phải vì lỗi biên dịch.
 - [x] **2.4. Viết mã.** Kiểm theo thứ tự: `status` → định dạng `memberId` → thành viên có tồn tại → lọc. Chỉ nhận chuỗi khớp `[0-9]+` và khác 0. Dùng `BigInteger` để so với `Long.MAX_VALUE`; vượt quá thì trả 404, không để `NumberFormatException` thành lỗi 500. So sánh id bằng `equals`, vì `==` trên `Long` sai với giá trị trên 127.
@@ -249,5 +249,5 @@ Làm lần lượt từng mục; kế hoạch của mục sau được thêm khi
 - [x] **5.4. Kiểm chức năng cũ:** `GET /api/health`, `/api/books`, `/api/members`; `POST /api/loans` thành công (201) và khi thành viên đã giữ đủ 3 phiếu (409).
 - [x] **5.5. Ghi `submission.md`:** lệnh và đầu ra thật của 5.2. Kết quả khác bảng thì tìm nguyên nhân và sửa mã, không sửa bằng chứng.
 - [ ] **5.6. Dọn dẹp:** tắt Backend và Frontend đã bật, tắt MySQL tạm.
-- [ ] **5.7. Kiểm phạm vi:** `git diff --stat master` chỉ có các tệp trong bảng "Tệp thay đổi" và `spec/`; `git status` sạch.
-- [ ] **5.8. Commit:** `docs: record test evidence for section 4.1`
+- [x] **5.7. Kiểm phạm vi:** `git diff --stat master` chỉ có các tệp trong bảng "Tệp thay đổi" và `spec/`; `git status` sạch.
+- [x] **5.8. Commit:** `docs: record test evidence for section 4.1`
