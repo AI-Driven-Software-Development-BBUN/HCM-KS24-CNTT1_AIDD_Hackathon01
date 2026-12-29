@@ -18,7 +18,7 @@ Ghi đường dẫn các tệp quy ước dự án, đặc tả và kế hoạch
 ```text
 Tệp quy ước dự án cho agent: AGENTS.md (CLAUDE.md chỉ import lại tệp này)
 Đặc tả: spec/booknest-spec.md (mục 4.1, 4.2, 4.3)
-Kế hoạch: plans/booknest-plan.md (đã có mục 4.1, 4.2; 4.3 bổ sung khi làm tới)
+Kế hoạch: plans/booknest-plan.md (mục 4.1, 4.2, 4.3)
 Quyết định trả sách hỏng nhẹ (mục 4.3): spec/booknest-spec.md, mục "Quyết định: trả sách hỏng nhẹ (mục 4.3)"
 ```
 
@@ -478,13 +478,252 @@ Gia hạn phiếu cuối bảng: thông báo vẫn thấy được khi đã cu�
 
 Ghi các ca: trả đúng hạn (cộng điểm), trả trễ 1–3 ngày, trả trễ từ 4 ngày, phạt chạm trần giá sách, điểm về 0, `condition` sai, trả phiếu chưa nhận sách, trả sách hỏng nhẹ (theo quyết định của bạn), báo cáo một khoảng ngày, báo cáo sai tham số.
 
+**Môi trường:** như mục 2. Lệnh chạy từ thư mục gốc repository bằng Git Bash, trên dữ liệu vừa nạp từ `init.sql`, theo đúng thứ tự 4.1, 4.2, 4.3. Dòng `#` là kỳ vọng theo đề, dòng `$` là lệnh, dòng cuối là mã HTTP và kết quả thật; phiếu chỉ in các trường liên quan tới trả sách, `memberPoints` là điểm của thành viên sau khi trả.
+
+**Quy tắc sách hỏng nhẹ đã chọn:** thu phí hỏng 20% giá sách (làm tròn xuống), không cộng 10 điểm thưởng, không trừ thêm điểm; trả trễ vẫn phạt và trừ điểm như thường. Phí hỏng tách riêng, không tính vào tổng phạt của báo cáo. Lý do ghi trong `spec/booknest-spec.md`.
+
+### 4.1. Báo cáo theo khoảng ngày
+
 ```shell
-(Lệnh hoặc thao tác đã chạy)
+export API=http://localhost:8080/api
+bash evidence/4.3/api-cases.sh report
 ```
 
 ```text
-(Kết quả)
+# Ví dụ trong đề: thành viên 3 có 1 phiếu trả, 1 phiếu trễ, tổng 56.000
+$ curl "$API/reports/members?from=2026-12-01&to=2026-12-21"
+200 {"members":[{"memberId":1,"memberName":"Nguyen Thu Trang","returnedCount":1,"lateCount":0,"totalFine":0},{"memberId":2,"memberName":"Le Minh Khoa","returnedCount":1,"lateCount":1,"totalFine":70000},{"memberId":3,"memberName":"Pham Bao Ngoc","returnedCount":1,"lateCount":1,"totalFine":56000},{"memberId":4,"memberName":"Tran Duc Huy","returnedCount":1,"lateCount":1,"totalFine":10000}]}
+
+# Khoảng 1 ngày, tính cả hai đầu: chỉ có phiếu 13 trả ngày 11-30
+$ curl "$API/reports/members?from=2026-11-30&to=2026-11-30"
+200 {"members":[{"memberId":1,"memberName":"Nguyen Thu Trang","returnedCount":1,"lateCount":0,"totalFine":0}]}
+
+# Khoảng không có phiếu trả: danh sách rỗng
+$ curl "$API/reports/members?from=2025-01-01&to=2025-01-31"
+200 {"members":[]}
 ```
+
+### 4.2. Ca thành công
+
+```shell
+bash evidence/4.3/api-cases.sh success
+```
+
+```text
+# Phiếu 7 trễ 7 ngày: phạt 3 x 3.000 + 4 x 6.000 = 33.000; thành viên chỉ có 8 điểm nên trừ 8, còn 0
+$ curl -X POST "$API/loans/7/return" -H 'Content-Type: application/json' -d '{"condition":"GOOD"}'
+200 {"loan":{"id":7,"status":"RETURNED","returnedDate":"2026-12-22","returnCondition":"GOOD","renewalFine":0,"lateFine":33000,"damageFee":0,"pointsChange":-8,"memberPoints":0}}
+
+# Phiếu 20 trả đúng ngày hạn: phạt 0, +10 điểm
+$ curl -X POST "$API/loans/20/return" -H 'Content-Type: application/json' -d '{"condition":"GOOD"}'
+200 {"loan":{"id":20,"status":"RETURNED","returnedDate":"2026-12-22","returnCondition":"GOOD","renewalFine":0,"lateFine":0,"damageFee":0,"pointsChange":10,"memberPoints":10}}
+
+# Phiếu 10 không gửi body: mặc định GOOD, trước hạn, +10 điểm (5 -> 15)
+$ curl -X POST "$API/loans/10/return"
+200 {"loan":{"id":10,"status":"RETURNED","returnedDate":"2026-12-22","returnCondition":"GOOD","renewalFine":0,"lateFine":0,"damageFee":0,"pointsChange":10,"memberPoints":15}}
+
+# Phiếu 6 trễ 3 ngày: phạt 3 x 5.000 = 15.000, điểm không đổi
+$ curl -X POST "$API/loans/6/return" -H 'Content-Type: application/json' -d '{"condition":"GOOD"}'
+200 {"loan":{"id":6,"status":"RETURNED","returnedDate":"2026-12-22","returnCondition":"GOOD","renewalFine":0,"lateFine":15000,"damageFee":0,"pointsChange":0,"memberPoints":15}}
+
+# Phiếu 8 trễ 22 ngày: 123.000 vượt giá sách 79.000 nên phạt 79.000, -10 điểm
+$ curl -X POST "$API/loans/8/return" -H 'Content-Type: application/json' -d '{"condition":"GOOD"}'
+200 {"loan":{"id":8,"status":"RETURNED","returnedDate":"2026-12-22","returnCondition":"GOOD","renewalFine":0,"lateFine":79000,"damageFee":0,"pointsChange":-10,"memberPoints":15}}
+
+# Phiếu 5 đúng hạn nhưng hỏng nhẹ: phí hỏng 20% x 86.000 = 17.200, không được +10
+$ curl -X POST "$API/loans/5/return" -H 'Content-Type: application/json' -d '{"condition":"MINOR_DAMAGE"}'
+200 {"loan":{"id":5,"status":"RETURNED","returnedDate":"2026-12-22","returnCondition":"MINOR_DAMAGE","renewalFine":0,"lateFine":0,"damageFee":17200,"pointsChange":0,"memberPoints":40}}
+
+# Báo cáo hôm nay gồm các phiếu vừa trả; phí hỏng của phiếu 5 không nằm trong tổng phạt
+$ curl "$API/reports/members?from=2026-12-22&to=2026-12-22"
+200 {"members":[{"memberId":1,"memberName":"Nguyen Thu Trang","returnedCount":1,"lateCount":0,"totalFine":0},{"memberId":2,"memberName":"Le Minh Khoa","returnedCount":1,"lateCount":1,"totalFine":15000},{"memberId":3,"memberName":"Pham Bao Ngoc","returnedCount":1,"lateCount":0,"totalFine":0},{"memberId":4,"memberName":"Tran Duc Huy","returnedCount":1,"lateCount":1,"totalFine":79000},{"memberId":5,"memberName":"Vo Thanh Tam","returnedCount":2,"lateCount":1,"totalFine":33000}]}
+```
+
+### 4.3. Ca lỗi
+
+```shell
+bash evidence/4.3/api-cases.sh error
+```
+
+```text
+# Trả lại phiếu 7 đã trả: 409
+$ curl -X POST "$API/loans/7/return" -H 'Content-Type: application/json' -d '{"condition":"GOOD"}'
+409 {"error":"Only BORROWED loans can be returned"}
+
+# Gia hạn phiếu 7 đã trả: 409
+$ curl -X POST "$API/loans/7/renew" -H 'Content-Type: application/json' -d '{"extraDays":1}'
+409 {"error":"Only BORROWED loans can be renewed"}
+
+# Nhận sách phiếu 7 đã trả: 409
+$ curl -X POST "$API/loans/7/pickup"
+409 {"error":"Only RESERVED loans can be picked up"}
+
+# Trả phiếu 1 chưa nhận sách (RESERVED): 409
+$ curl -X POST "$API/loans/1/return" -H 'Content-Type: application/json' -d '{"condition":"GOOD"}'
+409 {"error":"Only BORROWED loans can be returned"}
+
+# Trả phiếu 12 đã huỷ: 409
+$ curl -X POST "$API/loans/12/return" -H 'Content-Type: application/json' -d '{"condition":"GOOD"}'
+409 {"error":"Only BORROWED loans can be returned"}
+
+# Trả phiếu 13 đã trả từ trước: 409
+$ curl -X POST "$API/loans/13/return" -H 'Content-Type: application/json' -d '{"condition":"GOOD"}'
+409 {"error":"Only BORROWED loans can be returned"}
+
+# Phiếu không tồn tại: 404
+$ curl -X POST "$API/loans/999/return" -H 'Content-Type: application/json' -d '{"condition":"GOOD"}'
+404 {"error":"Loan not found"}
+
+# Mã phiếu không phải số: 400
+$ curl -X POST "$API/loans/abc/return" -H 'Content-Type: application/json' -d '{"condition":"GOOD"}'
+400 {"error":"id has an invalid value"}
+
+# condition là LOST: 400
+$ curl -X POST "$API/loans/9/return" -H 'Content-Type: application/json' -d '{"condition":"LOST"}'
+400 {"error":"condition must be GOOD or MINOR_DAMAGE"}
+
+# condition viết thường: 400
+$ curl -X POST "$API/loans/9/return" -H 'Content-Type: application/json' -d '{"condition":"good"}'
+400 {"error":"condition must be GOOD or MINOR_DAMAGE"}
+
+# condition rỗng: 400
+$ curl -X POST "$API/loans/9/return" -H 'Content-Type: application/json' -d '{"condition":""}'
+400 {"error":"condition must be GOOD or MINOR_DAMAGE"}
+
+# condition là số: 400
+$ curl -X POST "$API/loans/9/return" -H 'Content-Type: application/json' -d '{"condition":1}'
+400 {"error":"condition must be GOOD or MINOR_DAMAGE"}
+
+# Phiếu 9 không đổi sau các ca 400
+$ curl "$API/loans"   (chỉ in phiếu 9)
+200 {"loans":[{"id":9,"status":"BORROWED","returnedDate":null,"returnCondition":null,"renewalFine":0,"lateFine":0,"damageFee":0,"pointsChange":0,"memberPoints":15}]}
+
+# Báo cáo thiếu from: 400
+$ curl "$API/reports/members?to=2026-12-21"
+400 {"error":"from must be a valid YYYY-MM-DD date"}
+
+# Báo cáo thiếu to: 400
+$ curl "$API/reports/members?from=2026-12-01"
+400 {"error":"to must be a valid YYYY-MM-DD date"}
+
+# Sai định dạng ngày: 400
+$ curl "$API/reports/members?from=01/12/2026&to=2026-12-21"
+400 {"error":"from must be a valid YYYY-MM-DD date"}
+
+# Ngày không có thật: 400
+$ curl "$API/reports/members?from=2026-02-30&to=2026-12-21"
+400 {"error":"from is not a valid calendar date"}
+
+# from sau to: 400
+$ curl "$API/reports/members?from=2026-12-22&to=2026-12-21"
+400 {"error":"from must not be after to"}
+```
+
+### 4.4. Chạy trên bộ dữ liệu khác
+
+Bộ dữ liệu `evidence/4.3/other-dataset.sql` có id, giá sách, mức phạt, điểm và ngày khác `init.sql`. Chạy với một Backend ở cổng 8081, đặt biến môi trường `BOOKNEST_TODAY=2027-03-01`.
+
+```shell
+mysql -u root -p --default-character-set=utf8mb4 < evidence/4.3/other-dataset.sql
+cd booknest-library/backend
+DB_URL="jdbc:mysql://localhost:3306/booknest_other?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC" BOOKNEST_TODAY=2027-03-01 SERVER_PORT=8081 ./gradlew bootRun
+# mở cửa sổ Git Bash khác, tại thư mục gốc repository
+API=http://localhost:8081/api bash evidence/4.3/other-dataset-cases.sh
+```
+
+```text
+# Trễ 1 ngày, mức 2.500: phạt 2.500, điểm không đổi (3)
+$ curl -X POST "$API/loans/920/return" -H 'Content-Type: application/json' -d '{"condition":"GOOD"}'
+200 {"id":920,"returnedDate":"2027-03-01","lateFine":2500,"damageFee":0,"pointsChange":0,"memberPoints":3}
+
+# Trễ 4 ngày, mức 2.500: phạt 3 x 2.500 + 1 x 5.000 = 12.500; chỉ có 3 điểm nên trừ 3
+$ curl -X POST "$API/loans/921/return" -H 'Content-Type: application/json' -d '{"condition":"GOOD"}'
+200 {"id":921,"returnedDate":"2027-03-01","lateFine":12500,"damageFee":0,"pointsChange":-3,"memberPoints":0}
+
+# Trễ 6 ngày, mức 6.000: 54.000 vượt giá 40.000 nên phạt 40.000; phí hỏng 8.000; -10 điểm
+$ curl -X POST "$API/loans/922/return" -H 'Content-Type: application/json' -d '{"condition":"MINOR_DAMAGE"}'
+200 {"id":922,"returnedDate":"2027-03-01","lateFine":40000,"damageFee":8000,"pointsChange":-10,"memberPoints":80}
+
+# Đúng ngày hạn, hỏng nhẹ: phạt 0, phí hỏng 20% x 99.999 làm tròn xuống 19.999, điểm không đổi
+$ curl -X POST "$API/loans/923/return" -H 'Content-Type: application/json' -d '{"condition":"MINOR_DAMAGE"}'
+200 {"id":923,"returnedDate":"2027-03-01","lateFine":0,"damageFee":19999,"pointsChange":0,"memberPoints":80}
+
+# Tháng 2, tính cả ngày 02-01 và 02-28, bỏ phiếu trả 01-31: 2 phiếu, 1 trễ, 2.500 + 2.500 + 17.500 = 22.500
+$ curl "$API/reports/members?from=2027-02-01&to=2027-02-28"
+200 {"members":[{"memberId":1202,"memberName":"Lý Chi","returnedCount":2,"lateCount":1,"totalFine":22500}]}
+```
+
+### 4.5. Nhiều yêu cầu cùng lúc
+
+Chạy trên dữ liệu vừa nạp lại. Dòng `9 return 409` nghĩa là có 9 yêu cầu trả sách nhận mã 409.
+
+```shell
+bash evidence/4.3/concurrency.sh
+```
+
+```text
+# 10 yêu cầu trả phiếu 5 cùng lúc: 1 lần 200, 9 lần 409, thành viên 1 từ 40 lên 50 điểm
+      1 return 200
+      9 return 409
+{"id":5,"status":"RETURNED","lateFine":0,"pointsChange":10,"memberPoints":50}
+# Trả cùng lúc phiếu 9 và 10 của thành viên 3 (5 điểm): cả hai 200, lên 25 điểm
+      2 return 200
+{"id":9,"status":"RETURNED","lateFine":0,"pointsChange":10,"memberPoints":25}
+{"id":10,"status":"RETURNED","lateFine":0,"pointsChange":10,"memberPoints":25}
+# Trả và gia hạn cùng lúc phiếu 11: trả luôn 200, gia hạn 200 hoặc 409, cuối cùng là RETURNED
+      1 renew 409
+      1 return 200
+{"id":11,"status":"RETURNED","lateFine":0,"pointsChange":10,"memberPoints":18}
+```
+
+Script trên gửi yêu cầu ngẫu nhiên nên không bắt được lỗi mất điểm khi hai phiếu của một thành viên được trả cùng lúc. Script dưới đây giữ khoá dòng thành viên để hai yêu cầu chắc chắn trùng nhau, chạy trên dữ liệu vừa nạp lại:
+
+```shell
+MYSQL_PWD=<mật khẩu MySQL> bash evidence/4.3/same-member-returns.sh
+```
+
+Trước khi sửa (commit "feat: add loan return endpoint"), mất 10 điểm:
+
+```text
+# Phiếu 9 và 10 của thành viên 3 (5 điểm), trả đúng hạn cùng lúc: mỗi phiếu +10, phải còn 25 điểm
+points before: 5
+return 10: 200
+return 9: 200
+points after: 15
+```
+
+Sau khi sửa (đọc lại điểm sau khi có khoá):
+
+```text
+# Phiếu 9 và 10 của thành viên 3 (5 điểm), trả đúng hạn cùng lúc: mỗi phiếu +10, phải còn 25 điểm
+points before: 5
+return 10: 200
+return 9: 200
+points after: 25
+```
+
+### 4.6. Ảnh chụp giao diện
+
+Trả phiếu 7 trễ 7 ngày: phạt 33.000 VND, thành viên có 8 điểm bị trừ 8.
+
+![Trả phiếu 7 trễ 7 ngày: phạt 33.000 VND, thành viên có 8 điểm bị trừ 8](evidence/4.3/01-return-late-loses-points.png)
+
+Trả phiếu 5 đúng hạn, sách hỏng nhẹ: phí hỏng 17.200 VND hiện riêng, điểm không đổi.
+
+![Trả phiếu 5 đúng hạn, sách hỏng nhẹ: phí hỏng 17.200 VND hiện riêng, điểm không đổi](evidence/4.3/02-return-minor-damage.png)
+
+Phiếu 8 đã được trả ở máy khác: bị từ chối, bảng tải lại đúng trạng thái.
+
+![Phiếu 8 đã được trả ở máy khác: bị từ chối, bảng tải lại đúng trạng thái](evidence/4.3/03-return-rejected.png)
+
+Báo cáo từ 2026-12-01 đến 2026-12-21.
+
+![Báo cáo từ 2026-12-01 đến 2026-12-21](evidence/4.3/04-report.png)
+
+Ngày bắt đầu sau ngày kết thúc: hiện lỗi, không còn bảng cũ.
+
+![Ngày bắt đầu sau ngày kết thúc: hiện lỗi, không còn bảng cũ](evidence/4.3/05-report-invalid-range.png)
+
 
 ---
 
