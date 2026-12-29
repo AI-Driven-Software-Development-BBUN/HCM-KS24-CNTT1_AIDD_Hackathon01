@@ -1,11 +1,13 @@
 # PHIẾU NỘP BÀI – HACKATHON 01
 
 - **Mã đề:** 04
-- **Họ và tên:**
-- **Lớp:**
+- **Họ và tên:** Trần Võ Hữu Tài
+- **Lớp:** HCM-KS24-CNTT1
 - **Link repository GitHub:**
-- **Hệ điều hành:** (Windows / macOS)
+- **Hệ điều hành:** Windows
 - **Phiên bản Java, Node.js:**
+java version : 1.8.0_51
+node -v :v26.13.0
 
 ---
 
@@ -14,7 +16,10 @@
 Ghi đường dẫn các tệp quy ước dự án, đặc tả và kế hoạch trong repository (giảng viên chấm trực tiếp trên các tệp này). Ghi rõ tệp và mục chứa quyết định của bạn về trường hợp trả sách bị hỏng nhẹ (mục 4.3):
 
 ```text
-(Ghi tại đây)
+Tệp quy ước dự án cho agent: AGENTS.md (CLAUDE.md chỉ import lại tệp này)
+Đặc tả:                      [CHƯA CÓ]
+Kế hoạch:                    [CHƯA CÓ]
+Quyết định trả sách hỏng nhẹ (mục 4.3): [CHƯA CÓ - ghi tệp và tên mục trong đặc tả]
 ```
 
 ---
