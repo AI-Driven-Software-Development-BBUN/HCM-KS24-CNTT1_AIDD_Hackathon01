@@ -1,18 +1,17 @@
 import { useEffect, useState } from "react";
-import { fetchRenewals, renewLoan } from "../api/loansApi";
+import { fetchRenewals } from "../api/loansApi";
 import { money } from "../format";
 
 const EXTRA_DAY_OPTIONS = [1, 2, 3, 4, 5, 6, 7];
 const MAX_RENEWALS = 2;
 
 /** Renewal form and history of one loan. Render it with key={loan.id} so each loan starts with a clean state. */
-export default function RenewalPanel({ loan, onDone }) {
+export default function RenewalPanel({ loan, submitting, onRenew }) {
   const [history, setHistory] = useState(null);
   const [loadError, setLoadError] = useState("");
   const [extraDays, setExtraDays] = useState(1);
-  const [submitting, setSubmitting] = useState(false);
 
-  // renewalCount changes when anyone renews this loan, so the history is reloaded too.
+  // renewalCount changes after every renewal of this loan, so the history is reloaded too.
   useEffect(() => {
     let active = true;
     fetchRenewals(loan.id)
@@ -27,18 +26,9 @@ export default function RenewalPanel({ loan, onDone }) {
     };
   }, [loan.id, loan.renewalCount]);
 
-  async function handleRenew(event) {
+  function handleSubmit(event) {
     event.preventDefault();
-    setSubmitting(true);
-    try {
-      const data = await renewLoan(loan.id, extraDays);
-      setHistory(data.history);
-      const fineText = data.fine > 0 ? `phạt cần thu ${money(data.fine)}` : "không phạt";
-      await onDone({ type: "ok", text: `Đã gia hạn phiếu #${loan.id}, hạn mới ${data.loan.dueDate}, ${fineText}` });
-    } catch (err) {
-      await onDone({ type: "err", text: `Phiếu #${loan.id}: ${err.message}` });
-    }
-    setSubmitting(false);
+    onRenew(loan, extraDays);
   }
 
   const missingDetails = history ? loan.renewalCount - history.length : 0;
@@ -50,7 +40,7 @@ export default function RenewalPanel({ loan, onDone }) {
       </strong>
 
       {loan.status === "BORROWED" && (
-        <form className="renewal-form" onSubmit={handleRenew}>
+        <form className="renewal-form" onSubmit={handleSubmit}>
           <label>
             Thêm{" "}
             <select value={extraDays} onChange={(e) => setExtraDays(Number(e.target.value))}>

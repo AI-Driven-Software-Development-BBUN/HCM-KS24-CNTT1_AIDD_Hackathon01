@@ -171,6 +171,12 @@ $ curl -X POST "$API/loans" -H 'Content-Type: application/json' -d '{"memberId":
 
 Kiểm tra mã không viết cứng dữ liệu mẫu. Dữ liệu nạp từ `evidence/4.1/other-dataset.sql`, Backend chạy ở cổng 8081 với biến môi trường `BOOKNEST_TODAY=2027-03-01`. Gọi bằng `curl`; `GET` và `POST` dưới đây là đường dẫn sau `http://localhost:8081/api`. Từ khoá là `đắc nhân` và ` ĐẮC` đã mã hoá URL.
 
+```shell
+mysql -u root -p --default-character-set=utf8mb4 < evidence/4.1/other-dataset.sql
+cd booknest-library/backend
+DB_URL="jdbc:mysql://localhost:3306/booknest_other?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC" BOOKNEST_TODAY=2027-03-01 SERVER_PORT=8081 ./gradlew bootRun
+```
+
 | Phiếu | Sách | Thành viên | Ngày hẹn lấy | Trạng thái |
 |---|---|---|---|---|
 | 900 | ĐẮC NHÂN TÂM | 1200 | 2027-03-02 | RESERVED |
@@ -357,6 +363,10 @@ $ curl "$API/loans/999/renewals"
 `init.sql` không có phiếu quá hạn 4–5 ngày, nên dùng bộ dữ liệu `evidence/4.2/other-dataset.sql` với một Backend ở cổng 8081, đặt biến môi trường `BOOKNEST_TODAY=2027-03-01`.
 
 ```shell
+mysql -u root -p --default-character-set=utf8mb4 < evidence/4.2/other-dataset.sql
+cd booknest-library/backend
+DB_URL="jdbc:mysql://localhost:3306/booknest_other?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC" BOOKNEST_TODAY=2027-03-01 SERVER_PORT=8081 ./gradlew bootRun
+# mở cửa sổ Git Bash khác, tại thư mục gốc repository
 API=http://localhost:8081/api bash evidence/4.2/other-dataset-cases.sh
 ```
 

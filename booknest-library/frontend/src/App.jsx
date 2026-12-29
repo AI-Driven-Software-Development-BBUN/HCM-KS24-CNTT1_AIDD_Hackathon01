@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef, useState } from "react";
-import { createLoan, fetchBooks, fetchHealth, fetchLoans, fetchMembers, pickUpLoan } from "./api/loansApi";
+import { createLoan, fetchBooks, fetchHealth, fetchLoans, fetchMembers, pickUpLoan, renewLoan } from "./api/loansApi";
 import RenewalPanel from "./components/RenewalPanel";
 import { money } from "./format";
 
@@ -25,7 +25,8 @@ export default function App() {
   const [filters, setFilters] = useState({ status: "", keyword: "", memberId: "" });
   const [banner, setBanner] = useState(null);
   const [pickingUpId, setPickingUpId] = useState(null);
-  const [openPanelId, setOpenPanelId] = useState(null);
+  const [openPanel, setOpenPanel] = useState({ loanId: null, button: null });
+  const [renewingId, setRenewingId] = useState(null);
   const latestRefresh = useRef(0);
   const latestFilters = useRef(filters);
 
@@ -79,15 +80,27 @@ export default function App() {
     setPickingUpId(null);
   }
 
-  function togglePanel(loanId) {
+  /** Both buttons open the same panel; only pressing the same button again closes it. */
+  function togglePanel(loanId, button) {
     // The sticky banner would otherwise keep showing the previous loan's message over this one.
     setBanner(null);
-    setOpenPanelId((current) => (current === loanId ? null : loanId));
+    setOpenPanel((current) =>
+      current.loanId === loanId && current.button === button ? { loanId: null, button: null } : { loanId, button }
+    );
   }
 
-  async function handleRenewalDone(result) {
-    setBanner(result);
+  // Kept here, not in the panel, so closing and reopening the panel cannot send a second renewal.
+  async function handleRenew(loan, extraDays) {
+    setRenewingId(loan.id);
+    try {
+      const data = await renewLoan(loan.id, extraDays);
+      const fineText = data.fine > 0 ? `phạt cần thu ${money(data.fine)}` : "không phạt";
+      setBanner({ type: "ok", text: `Đã gia hạn phiếu #${loan.id}, hạn mới ${data.loan.dueDate}, ${fineText}` });
+    } catch (err) {
+      setBanner({ type: "err", text: `Phiếu #${loan.id}: ${err.message}` });
+    }
     await refreshList();
+    setRenewingId(null);
   }
 
   function changeFilter(field, value) {
@@ -172,15 +185,17 @@ export default function App() {
                       </button>
                     )}
                     {loan.status === "BORROWED" && (
-                      <button type="button" onClick={() => togglePanel(loan.id)}>Gia hạn</button>
+                      <button type="button" onClick={() => togglePanel(loan.id, "renew")}>Gia hạn</button>
                     )}{" "}
-                    <button type="button" className="secondary" onClick={() => togglePanel(loan.id)}>Lịch sử</button>
+                    <button type="button" className="secondary" onClick={() => togglePanel(loan.id, "history")}>
+                      Lịch sử
+                    </button>
                   </td>
                 </tr>
-                {openPanelId === loan.id && (
+                {openPanel.loanId === loan.id && (
                   <tr>
                     <td colSpan={8}>
-                      <RenewalPanel key={loan.id} loan={loan} onDone={handleRenewalDone} />
+                      <RenewalPanel key={loan.id} loan={loan} submitting={renewingId !== null} onRenew={handleRenew} />
                     </td>
                   </tr>
                 )}

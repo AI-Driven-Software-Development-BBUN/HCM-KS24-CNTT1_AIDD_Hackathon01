@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -29,6 +30,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.mockito.InOrder;
 import org.springframework.http.HttpStatus;
 
 class RenewalServiceTest {
@@ -295,6 +297,19 @@ class RenewalServiceTest {
   void checksRenewalCountBeforeQuota() {
     assertRejected(store(7, MEMBER, LoanStatus.BORROWED, "2026-12-24", 2, 10), 3,
         "Loan has already been renewed 2 times");
+  }
+
+  /** Without the member lock two loans could pass the quota check together; the order prevents deadlocks. */
+  @Test
+  void locksLoanThenMemberBeforeReadingTheQuota() {
+    storeBorrowed("2026-12-24");
+
+    service.renewLoan(7L, 1);
+
+    InOrder order = inOrder(loanRepository, memberRepository);
+    order.verify(loanRepository).findByIdForUpdate(7L);
+    order.verify(memberRepository).findByIdForUpdate(MEMBER);
+    order.verify(loanRepository).findByMemberIdAndStatus(MEMBER, LoanStatus.BORROWED);
   }
 
   @Test
