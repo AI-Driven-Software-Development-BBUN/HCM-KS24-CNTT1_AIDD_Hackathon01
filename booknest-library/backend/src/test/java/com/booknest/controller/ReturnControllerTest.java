@@ -20,6 +20,7 @@ import com.booknest.repository.MemberRepository;
 import com.booknest.service.LoanService;
 import com.booknest.service.ReturnService;
 import com.fasterxml.jackson.databind.SerializationFeature;
+import jakarta.persistence.EntityManager;
 import java.time.LocalDate;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
@@ -41,7 +42,8 @@ class ReturnControllerTest {
   private final LoanService loanService =
       new LoanService(loanRepository, mock(BookRepository.class), memberRepository, "2026-12-22");
   private final MockMvc mockMvc = MockMvcBuilders
-      .standaloneSetup(new ReturnController(new ReturnService(loanRepository, memberRepository, loanService)))
+      .standaloneSetup(new ReturnController(
+          new ReturnService(loanRepository, memberRepository, loanService, mock(EntityManager.class))))
       .setControllerAdvice(new GlobalExceptionHandler())
       .setMessageConverters(new MappingJackson2HttpMessageConverter(new Jackson2ObjectMapperBuilder()
           .featuresToDisable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)

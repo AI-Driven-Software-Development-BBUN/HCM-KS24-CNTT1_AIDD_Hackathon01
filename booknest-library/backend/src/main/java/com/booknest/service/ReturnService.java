@@ -7,6 +7,8 @@ import com.booknest.model.Member;
 import com.booknest.model.ReturnCondition;
 import com.booknest.repository.LoanRepository;
 import com.booknest.repository.MemberRepository;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import java.time.LocalDate;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -24,11 +26,17 @@ public class ReturnService {
   private final LoanRepository loanRepository;
   private final MemberRepository memberRepository;
   private final LoanService loanService;
+  private final EntityManager entityManager;
 
-  public ReturnService(LoanRepository loanRepository, MemberRepository memberRepository, LoanService loanService) {
+  public ReturnService(
+      LoanRepository loanRepository,
+      MemberRepository memberRepository,
+      LoanService loanService,
+      EntityManager entityManager) {
     this.loanRepository = loanRepository;
     this.memberRepository = memberRepository;
     this.loanService = loanService;
+    this.entityManager = entityManager;
   }
 
   /** Locks the loan row, then the member row, in the same order as RenewalService.renewLoan. */
@@ -40,7 +48,9 @@ public class ReturnService {
       throw new ApiException(HttpStatus.CONFLICT, "Only BORROWED loans can be returned");
     }
     Member member = loan.getMember();
-    memberRepository.findByIdForUpdate(member.getId());
+    // The member was loaded together with the loan, before this lock: re-read it, or the points added by another
+    // return that has just committed would be overwritten.
+    entityManager.refresh(member, LockModeType.PESSIMISTIC_WRITE);
 
     LocalDate today = loanService.getToday();
     long lateDays = LateFineCalculator.lateDays(loan.getDueDate(), today);

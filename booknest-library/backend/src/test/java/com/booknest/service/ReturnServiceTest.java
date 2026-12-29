@@ -3,6 +3,8 @@ package com.booknest.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -19,6 +21,8 @@ import com.booknest.repository.BookRepository;
 import com.booknest.repository.LoanRenewalRepository;
 import com.booknest.repository.LoanRepository;
 import com.booknest.repository.MemberRepository;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import java.time.LocalDate;
 import java.util.Optional;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
@@ -27,6 +31,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.mockito.InOrder;
 import org.springframework.http.HttpStatus;
 
 class ReturnServiceTest {
@@ -34,6 +39,7 @@ class ReturnServiceTest {
 
   private final LoanRepository loanRepository = mock(LoanRepository.class);
   private final MemberRepository memberRepository = mock(MemberRepository.class);
+  private final EntityManager entityManager = mock(EntityManager.class);
   private final ReturnService service = serviceAt(TODAY);
 
   private LoanService loanServiceAt(String today) {
@@ -41,7 +47,7 @@ class ReturnServiceTest {
   }
 
   private ReturnService serviceAt(String today) {
-    return new ReturnService(loanRepository, memberRepository, loanServiceAt(today));
+    return new ReturnService(loanRepository, memberRepository, loanServiceAt(today), entityManager);
   }
 
   @BeforeEach
@@ -154,6 +160,34 @@ class ReturnServiceTest {
     assertThat(loan.getMember().getPoints()).isEqualTo(40);
     verify(loanRepository, never()).save(any());
     verify(memberRepository, never()).save(any());
+  }
+
+  /** Another return of the same member may commit while this one waits for the member lock. */
+  @Test
+  void addsPointsToTheBalanceReadAfterLocking() {
+    Loan loan = storeBorrowed("2026-12-24");
+    Member member = loan.getMember();
+    doAnswer(call -> {
+      member.setPoints(50);
+      return null;
+    }).when(entityManager).refresh(member, LockModeType.PESSIMISTIC_WRITE);
+
+    service.returnLoan(7L, ReturnCondition.GOOD);
+
+    assertThat(member.getPoints()).isEqualTo(60);
+    assertThat(loan.getPointsChange()).isEqualTo(10);
+  }
+
+  @Test
+  void locksLoanThenMember() {
+    Loan loan = storeBorrowed("2026-12-24");
+
+    service.returnLoan(7L, ReturnCondition.GOOD);
+
+    InOrder order = inOrder(loanRepository, entityManager, memberRepository);
+    order.verify(loanRepository).findByIdForUpdate(7L);
+    order.verify(entityManager).refresh(loan.getMember(), LockModeType.PESSIMISTIC_WRITE);
+    order.verify(memberRepository).save(loan.getMember());
   }
 
   @Test
