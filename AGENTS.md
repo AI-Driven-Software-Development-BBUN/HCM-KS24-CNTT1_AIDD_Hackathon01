@@ -41,7 +41,7 @@ cmd /c "mysql -u root -p --default-character-set=utf8mb4 < database\init.sql"
 
 **Backend** (`com.booknest`): `controller` → `service/LoanService` → `repository` (Spring Data JPA) → `model`.
 
-- `LoanService` lo danh sách, tạo phiếu, nhận sách và ngày hệ thống; `RenewalService` lo gia hạn và lịch sử; `ReturnService` lo trả sách, phí hỏng và điểm thưởng (quy tắc sách hỏng nhẹ do người dùng chốt, xem mục 4.3 của đặc tả). Phạt trễ chỉ tính bằng `LateFineCalculator`, dùng chung cho gia hạn và trả sách. Lọc `status`, `keyword` và `memberId` làm trong bộ nhớ, không phải bằng câu truy vấn.
+- `LoanService` lo danh sách, tạo phiếu, nhận sách và ngày hệ thống; `RenewalService` lo gia hạn và lịch sử; `ReturnService` lo trả sách, phí hỏng và điểm thưởng (quy tắc sách hỏng nhẹ do người dùng chốt, xem mục 4.3 của đặc tả); `MemberReportService` lo báo cáo. Phạt trễ chỉ tính bằng `LateFineCalculator`, dùng chung cho gia hạn và trả sách. Lọc `status`, `keyword` và `memberId` làm trong bộ nhớ, không phải bằng câu truy vấn.
 - Ngày hiện tại luôn lấy từ `LoanService.getToday()` (`BOOKNEST_TODAY` trong `.env`). Không dùng `LocalDate.now()` hay `new Date()`. Frontend lấy ngày này từ `GET /api/health`.
 - Lỗi nghiệp vụ: ném `ApiException(status, message)`, `GlobalExceptionHandler` đổi thành `{ "error": "..." }`. Handler còn bắt JSON hỏng và tham số sai kiểu (như `/api/loans/abc/pickup`). Loại lỗi khác vẫn trả body mặc định của Spring, sai quy ước.
 - Jackson mặc định tự ép kiểu: `2.5` hay `"3"` gửi vào trường `Integer`/`Long` của DTO không gây lỗi. Trường cần số nguyên nghiêm ngặt phải nhận `JsonNode` và tự kiểm tra, như `RenewalController`.
@@ -81,6 +81,7 @@ cmd /c "mysql -u root -p --default-character-set=utf8mb4 < database\init.sql"
 | `POST /api/loans/{id}/renew` | gửi `extraDays` (1 đến 7); trả `loan`, `fine` của lần này, `history` |
 | `GET /api/loans/{id}/renewals` | `history`, lần cũ nhất trước |
 | `POST /api/loans/{id}/return` | `condition` tuỳ chọn: `GOOD` (mặc định) hoặc `MINOR_DAMAGE`; trả `loan` kèm phạt, phí hỏng, điểm thay đổi |
+| `GET /api/reports/members?from=&to=` | `members`: số phiếu trả, số phiếu trễ, tổng phạt (không gồm phí hỏng) của từng thành viên theo ngày trả, tính cả hai đầu |
 
 ## Dữ liệu mẫu
 
