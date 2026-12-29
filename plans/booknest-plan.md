@@ -802,5 +802,5 @@ Kiểm trên MySQL thật như Việc 4 của mục 4.2.
 - [x] **7.5. Ảnh giao diện:** trả trễ bị trừ điểm, trả sách hỏng nhẹ, bị từ chối, báo cáo, báo cáo lỗi ngày.
 - [x] **7.6. Chạy lại script 4.1 và 4.2:** đầu ra phải giống hệt bằng chứng đã ghi.
 - [x] **7.7. Điền mục 4 của `submission.md`** theo mẫu mục 2 và 3.
-- [ ] **7.8. Review cả nhánh, sửa nếu cần**, rồi chạy lại các lệnh ở mục 6 tại commit mã cuối và viết lại nhận xét phạm vi.
-- [ ] **7.9. Commit:** `docs: record test evidence for section 4.3`
+- [x] **7.8. Review cả nhánh, sửa nếu cần**, rồi chạy lại các lệnh ở mục 6 tại commit mã cuối và viết lại nhận xét phạm vi.
+- [x] **7.9. Commit:** `docs: record test evidence for section 4.3`
