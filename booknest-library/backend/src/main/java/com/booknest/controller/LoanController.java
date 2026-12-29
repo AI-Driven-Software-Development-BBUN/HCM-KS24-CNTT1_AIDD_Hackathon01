@@ -31,4 +31,9 @@ public class LoanController {
     Loan created = loanService.createLoan(request);
     return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("loan", created));
   }
+
+  @PostMapping("/{id}/pickup")
+  public Map<String, Loan> pickUpLoan(@PathVariable Long id) {
+    return Map.of("loan", loanService.pickUpLoan(id));
+  }
 }

@@ -22,6 +22,7 @@ import org.springframework.stereotype.Service;
 public class LoanService {
   public static final int LOAN_DAYS = 14;
   public static final int MAX_ACTIVE_LOANS = 3;
+  public static final int HOLD_DAYS = 3;
   private static final List<LoanStatus> ACTIVE_STATUSES = List.of(LoanStatus.RESERVED, LoanStatus.BORROWED);
 
   private final LoanRepository loanRepository;
@@ -133,6 +134,24 @@ public class LoanService {
     loan.setBorrowDate(borrowDate);
     loan.setDueDate(borrowDate.plusDays(LOAN_DAYS));
     loan.setStatus(LoanStatus.RESERVED);
+    return loanRepository.save(loan);
+  }
+
+  public Loan pickUpLoan(Long loanId) {
+    Loan loan = loanRepository.findById(loanId)
+        .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Loan not found"));
+    if (loan.getStatus() != LoanStatus.RESERVED) {
+      throw new ApiException(HttpStatus.CONFLICT, "Only RESERVED loans can be picked up");
+    }
+    // borrowDate itself is the first hold day.
+    LocalDate lastHoldDay = loan.getBorrowDate().plusDays(HOLD_DAYS - 1);
+    if (getToday().isBefore(loan.getBorrowDate())) {
+      throw new ApiException(HttpStatus.CONFLICT, "Loan cannot be picked up before " + loan.getBorrowDate());
+    }
+    if (getToday().isAfter(lastHoldDay)) {
+      throw new ApiException(HttpStatus.CONFLICT, "Hold period ended on " + lastHoldDay);
+    }
+    loan.setStatus(LoanStatus.BORROWED);
     return loanRepository.save(loan);
   }
 }

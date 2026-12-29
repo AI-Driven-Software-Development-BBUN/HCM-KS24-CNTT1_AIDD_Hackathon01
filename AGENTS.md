@@ -35,15 +35,15 @@ mysql -u root -p --default-character-set=utf8mb4 -e "source database/init.sql"
 
 - `init.sql` **xoá toàn bộ `booknest_db`**, kể cả bảng tự tạo. Hỏi người dùng trước khi chạy.
 - Lần đầu: chép `.env.example` thành `.env` rồi điền mật khẩu MySQL.
-- Dự án chưa cấu hình lint và frontend chưa có công cụ test. Kiểm tra frontend bằng `npm run build` và chạy thật.
+- Backend có test JUnit trong `src/test`. Dự án chưa cấu hình lint và frontend chưa có công cụ test. Kiểm tra frontend bằng `npm run build` và chạy thật.
 
 ## Kiến trúc
 
 **Backend** (`com.booknest`): `controller` → `service/LoanService` → `repository` (Spring Data JPA) → `model`.
 
-- `LoanService` là service duy nhất và chứa toàn bộ quy tắc nghiệp vụ; cả bốn controller đều gọi vào nó. Lọc `status` và `keyword` làm trong bộ nhớ, không phải bằng câu truy vấn.
+- `LoanService` là service duy nhất và chứa toàn bộ quy tắc nghiệp vụ; cả bốn controller đều gọi vào nó. Lọc `status`, `keyword` và `memberId` làm trong bộ nhớ, không phải bằng câu truy vấn.
 - Ngày hiện tại luôn lấy từ `LoanService.getToday()` (`BOOKNEST_TODAY` trong `.env`). Không dùng `LocalDate.now()` hay `new Date()`. Frontend lấy ngày này từ `GET /api/health`.
-- Lỗi nghiệp vụ: ném `ApiException(status, message)`, `GlobalExceptionHandler` đổi thành `{ "error": "..." }`. Handler hiện chỉ bắt `ApiException` và JSON hỏng. Lỗi khác, như `/api/loans/abc` với `@PathVariable Long`, vẫn trả body mặc định của Spring, sai quy ước.
+- Lỗi nghiệp vụ: ném `ApiException(status, message)`, `GlobalExceptionHandler` đổi thành `{ "error": "..." }`. Handler còn bắt JSON hỏng và tham số sai kiểu (như `/api/loans/abc/pickup`). Loại lỗi khác vẫn trả body mặc định của Spring, sai quy ước.
 - Jackson mặc định tự ép kiểu: `2.5` hay `"3"` gửi vào trường `Integer`/`Long` của DTO không gây lỗi. Trường cần số nguyên nghiêm ngặt phải tự kiểm tra.
 - Response luôn bọc trong object có tên: `{ "loans": [...] }`, `{ "loan": {...} }`.
 - `Loan` trả thẳng ra JSON kèm `book` và `member` lồng bên trong (EAGER). `open-in-view=false`, nên quan hệ LAZY mới thêm sẽ lỗi khi serialize ngoài transaction.
@@ -75,8 +75,9 @@ mysql -u root -p --default-character-set=utf8mb4 -e "source database/init.sql"
 |---|---|
 | `GET /api/health` | `ok`, `today` |
 | `GET /api/books`, `GET /api/members` | thành viên kèm `points` |
-| `GET /api/loans?status=&keyword=` | tăng dần theo id; `keyword` tìm theo tên sách |
+| `GET /api/loans?status=&keyword=&memberId=` | tăng dần theo id; `keyword` tìm theo tên sách, không phân biệt hoa thường |
 | `POST /api/loans` | gửi `memberId`, `bookId`, `borrowDate`; tạo phiếu `RESERVED`, trả 201 |
+| `POST /api/loans/{id}/pickup` | không body; `RESERVED` → `BORROWED` trong 3 ngày giữ sách |
 
 ## Dữ liệu mẫu
 
