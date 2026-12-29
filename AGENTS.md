@@ -95,7 +95,7 @@ Phiếu 17 cho thấy khi gia hạn lúc đã quá hạn, hạn trả mới tín
 
 ## Phạm vi và giới hạn
 
-- Yêu cầu chi tiết của mục 4.1 đến 4.4 **chưa có trong repository**. `submission.md` chỉ liệt kê các ca cần chứng minh, không nêu quy tắc. Thiếu quy tắc nào thì hỏi người dùng, không tự đoán.
+- Làm lần lượt từng mục 4.1, 4.2, 4.3. Đặc tả ở `spec/booknest-spec.md`, kế hoạch ở `plans/booknest-plan.md`; cập nhật cả hai trước khi viết mã của mục đó. Mục nào chưa có trong đặc tả thì hỏi người dùng quy tắc, không tự đoán.
 - `sample-agent.diff` là mã có lỗi để phản biện ở mục 4.4. Không sửa, không `git apply`, không lấy làm đặc tả.
 - `submission.md` là phiếu nộp bài: chỉ ghi kết quả đã chạy thật, không bịa đầu ra.
 - Đường dẫn API mới, bảng lịch sử gia hạn và giao diện được tự thiết kế, đề không quy định sẵn. Mỗi chức năng phải làm đủ Backend, MySQL và React.
