@@ -502,10 +502,20 @@ Ghi các ca: trả đúng hạn (cộng điểm), trả trễ 1–3 ngày, trả
 
 Dán kết quả `git log --oneline`, `git diff --stat <commit đầu> HEAD`, `git status` và `npm run build` (trong `frontend/`). Ghi 1–2 câu nhận xét: có tệp nào bị sửa ngoài phạm vi không.
 
-Kết quả dưới đây lấy tại commit `03f4859`, khi mới xong mục 4.1. Cần chạy lại sau commit mã cuối cùng.
+Kết quả dưới đây lấy tại commit `28bcfd7`, khi xong mục 4.1 và 4.2. Cần chạy lại sau commit mã cuối cùng.
 
 ```text
 $ git log --oneline
+28bcfd7 fix: keep renewal locked while pending and panel open across buttons
+17fbebf docs: record test evidence for section 4.2
+1bbcd0c feat: add renewal panel with history
+cda21c9 fix: serialize renewals of the same member
+82d0788 feat: add renewal and history endpoints
+287cc8e feat: add renewal rules and history table
+29053ba feat: add shared late fine calculation
+c5ebad6 docs: add plan for loan renewal and history
+5aebd65 docs: add spec for loan renewal and history
+bdf6240 docs: record git diff, build output and scope review
 03f4859 docs: split 4.1 evidence into success and error cases
 0b1def6 docs: make second dataset evidence reproducible
 309ff4a docs: record test evidence for section 4.1
@@ -520,30 +530,54 @@ ce9f2a4 docs: detail plan for section 4.1
 68126b7 init project
 
 $ git diff --stat=120 68126b7 HEAD
- AGENTS.md                                                                   | 116 +++++++++++++++++
+ AGENTS.md                                                                   | 118 ++++++++
  CLAUDE.md                                                                   |   7 +
  .../backend/src/main/java/com/booknest/controller/LoanController.java       |  10 +-
+ .../backend/src/main/java/com/booknest/controller/RenewalController.java    |  42 +++
+ booknest-library/backend/src/main/java/com/booknest/dto/RenewalResult.java  |   8 +
  .../src/main/java/com/booknest/exception/GlobalExceptionHandler.java        |   7 +
- .../backend/src/main/java/com/booknest/service/LoanService.java             |  49 ++++++-
- .../backend/src/test/java/com/booknest/controller/LoanControllerTest.java   |  95 ++++++++++++++
- .../backend/src/test/java/com/booknest/service/LoanServiceTest.java         | 245 ++++++++++++++++++++++++++++++++++
- booknest-library/frontend/src/App.jsx                                       |  49 +++++--
- booknest-library/frontend/src/api/loansApi.js                               |   7 +-
+ booknest-library/backend/src/main/java/com/booknest/model/LoanRenewal.java  |  54 ++++
+ .../src/main/java/com/booknest/repository/LoanRenewalRepository.java        |   9 +
+ .../backend/src/main/java/com/booknest/repository/LoanRepository.java       |  10 +
+ .../backend/src/main/java/com/booknest/repository/MemberRepository.java     |   8 +
+ .../backend/src/main/java/com/booknest/service/LateFineCalculator.java      |  23 ++
+ .../backend/src/main/java/com/booknest/service/LoanService.java             |  49 +++-
+ .../backend/src/main/java/com/booknest/service/RenewalService.java          | 113 ++++++++
+ .../backend/src/test/java/com/booknest/controller/LoanControllerTest.java   |  95 +++++++
+ .../src/test/java/com/booknest/controller/RenewalControllerTest.java        | 185 ++++++++++++
+ .../backend/src/test/java/com/booknest/service/LateFineCalculatorTest.java  |  45 +++
+ .../backend/src/test/java/com/booknest/service/LoanServiceTest.java         | 245 ++++++++++++++++
+ .../backend/src/test/java/com/booknest/service/RenewalServiceTest.java      | 324 +++++++++++++++++++++
+ booknest-library/frontend/src/App.jsx                                       | 111 ++++++--
+ booknest-library/frontend/src/api/loansApi.js                               |  21 +-
+ booknest-library/frontend/src/components/RenewalPanel.jsx                   |  83 ++++++
+ booknest-library/frontend/src/format.js                                     |   1 +
+ booknest-library/frontend/src/styles.css                                    |   4 +-
  evidence/4.1/01-search-harry.png                                            | Bin 0 -> 50989 bytes
  evidence/4.1/02-search-leading-space.png                                    | Bin 0 -> 36408 bytes
  evidence/4.1/03-combined-filters.png                                        | Bin 0 -> 31058 bytes
  evidence/4.1/04-pickup-success.png                                          | Bin 0 -> 45432 bytes
  evidence/4.1/05-pickup-too-early.png                                        | Bin 0 -> 44499 bytes
  evidence/4.1/06-pickup-hold-expired.png                                     | Bin 0 -> 43998 bytes
- evidence/4.1/api-cases.sh                                                   |  61 +++++++++
- evidence/4.1/other-dataset.sql                                              |  51 ++++++++
- plans/booknest-plan.md                                                      | 253 ++++++++++++++++++++++++++++++++++++
- spec/booknest-spec.md                                                       |  66 ++++++++++
- submission.md                                                               | 208 ++++++++++++++++++++++++++++-
- 20 files changed, 1204 insertions(+), 20 deletions(-)
+ evidence/4.1/api-cases.sh                                                   |  61 ++++
+ evidence/4.1/other-dataset.sql                                              |  51 ++++
+ evidence/4.2/01-renew-with-fine.png                                         | Bin 0 -> 71932 bytes
+ evidence/4.2/02-history-after-reload.png                                    | Bin 0 -> 73338 bytes
+ evidence/4.2/03-rejected-too-overdue.png                                    | Bin 0 -> 69160 bytes
+ evidence/4.2/04-rejected-member-quota.png                                   | Bin 0 -> 65348 bytes
+ evidence/4.2/05-imported-renewals-without-details.png                       | Bin 0 -> 69112 bytes
+ evidence/4.2/06-message-visible-on-last-row.png                             | Bin 0 -> 61755 bytes
+ evidence/4.2/api-cases.sh                                                   |  59 ++++
+ evidence/4.2/concurrency.sh                                                 |  20 ++
+ evidence/4.2/other-dataset-cases.sh                                         |  18 ++
+ evidence/4.2/other-dataset.sql                                              |  54 ++++
+ plans/booknest-plan.md                                                      | 545 ++++++++++++++++++++++++++++++++++++
+ spec/booknest-spec.md                                                       | 191 +++++++++++++
+ submission.md                                                               | 504 ++++++++++++++++++++++++++++++++-
+ 44 files changed, 3040 insertions(+), 35 deletions(-)
 
 $ git status
-On branch feat/loan-search-pickup
+On branch feat/loan-renewal
 nothing to commit, working tree clean
 
 $ git ls-files | grep -E "\.env$|/build/|\.gradle/|node_modules/"
@@ -554,13 +588,17 @@ $ npm run build
 > vite build
 vite v5.4.21 building for production...
 transforming...
-✓ 32 modules transformed.
+✓ 34 modules transformed.
 rendering chunks...
 computing gzip size...
 dist/index.html                   0.42 kB │ gzip:  0.29 kB
-dist/assets/index-D5ARogeF.css    0.97 kB │ gzip:  0.47 kB
-dist/assets/index-Bx6gZi2h.js   147.07 kB │ gzip: 47.55 kB
-✓ built in 554ms
+dist/assets/index-qRZOAeLi.css    1.14 kB │ gzip:  0.53 kB
+dist/assets/index-CzHNS-Ti.js   149.83 kB │ gzip: 48.36 kB
+✓ built in 438ms
 ```
 
-**Nhận xét phạm vi:** không có tệp nào bị sửa ngoài phạm vi. Mã chạy chỉ đổi 5 tệp, đều phục vụ mục 4.1: `LoanService.java` và `LoanController.java` (tìm, lọc, nhận sách), `GlobalExceptionHandler.java` (trả đúng dạng lỗi khi mã phiếu không phải số), `App.jsx` và `loansApi.js` (ô lọc thành viên, nút Nhận sách). Các tệp còn lại là test, tài liệu và bằng chứng; `init.sql`, `sample-agent.diff` và cấu hình build giữ nguyên.
+**Nhận xét phạm vi:** không có tệp nào bị sửa ngoài phạm vi.
+
+- Mục 4.1 (tìm, lọc, nhận sách) đổi `LoanService.java`, `LoanController.java`, `GlobalExceptionHandler.java`, `App.jsx` và `loansApi.js`.
+- Mục 4.2 (gia hạn, lịch sử) chủ yếu là tệp mới: `RenewalService`, `RenewalController`, `LateFineCalculator`, `LoanRenewal`, `LoanRenewalRepository`, `RenewalResult`, `RenewalPanel.jsx`, `format.js`. Các tệp có sẵn chỉ thêm truy vấn vào `LoanRepository`, `MemberRepository`, thêm nút trong `App.jsx`, hàm gọi API trong `loansApi.js` và kiểu dáng trong `styles.css`.
+- Các tệp còn lại là test, tài liệu và bằng chứng. `init.sql`, `sample-agent.diff` và cấu hình build giữ nguyên.

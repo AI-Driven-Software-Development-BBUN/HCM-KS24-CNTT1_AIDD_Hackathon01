@@ -541,5 +541,5 @@ Viết theo quy định bằng chứng trong `AGENTS.md`, lấy mục 2 của `s
 - [x] **6.3. Lịch sử nằm trong MySQL:** ghi kết quả `SELECT * FROM loan_renewals`; khởi động lại Backend, gọi lại API lịch sử và thấy cùng dữ liệu.
 - [x] **6.4. Ảnh giao diện:** gia hạn có phạt, bị từ chối, lịch sử sau khi tải lại trang, phiếu 9 thiếu chi tiết.
 - [x] **6.5. Chạy lại script 4.1** để chắc chức năng cũ không hỏng.
-- [ ] **6.6. Điền mục 3 của `submission.md`** và chạy lại các lệnh ở mục 6.
-- [ ] **6.7. Review cả nhánh, sửa nếu cần, rồi commit:** `docs: record test evidence for section 4.2`
+- [x] **6.6. Điền mục 3 của `submission.md`** và chạy lại các lệnh ở mục 6.
+- [x] **6.7. Review cả nhánh, sửa nếu cần, rồi commit:** `docs: record test evidence for section 4.2`
