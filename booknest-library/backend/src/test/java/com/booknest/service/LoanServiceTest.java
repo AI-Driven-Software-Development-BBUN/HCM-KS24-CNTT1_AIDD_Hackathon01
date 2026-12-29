@@ -38,6 +38,9 @@ class LoanServiceTest {
         loan(2, "Clean Code", 2, LoanStatus.RESERVED),
         loan(3, "ĐẮC NHÂN TÂM", 1, LoanStatus.BORROWED),
         loan(4, "100% Harry_Fan (Vol. 1)", 2, LoanStatus.BORROWED)));
+    for (long memberId : new long[] {1, 2, 3}) {
+      when(memberRepository.existsById(memberId)).thenReturn(true);
+    }
   }
 
   private static Loan loan(long id, String title, long memberId, LoanStatus status) {
@@ -57,7 +60,11 @@ class LoanServiceTest {
   }
 
   private List<Long> search(String status, String keyword) {
-    return service.listLoans(status, keyword).stream().map(Loan::getId).toList();
+    return search(status, keyword, null);
+  }
+
+  private List<Long> search(String status, String keyword, String memberId) {
+    return service.listLoans(status, keyword, memberId).stream().map(Loan::getId).toList();
   }
 
   @ParameterizedTest
@@ -103,5 +110,45 @@ class LoanServiceTest {
   @Test
   void unmatchedKeywordReturnsEmptyList() {
     assertThat(search(null, "zzz")).isEmpty();
+  }
+
+  @Test
+  void filtersByMember() {
+    assertThat(search(null, null, "1")).containsExactly(1L, 3L);
+  }
+
+  @Test
+  void combinesMemberStatusAndKeyword() {
+    assertThat(search("RESERVED", "harry", "1")).containsExactly(1L);
+    assertThat(search("RESERVED", "harry", "2")).isEmpty();
+    assertThat(search("BORROWED", "harry", "1")).isEmpty();
+    assertThat(search("RESERVED", "clean", "1")).isEmpty();
+  }
+
+  @ParameterizedTest
+  @NullSource
+  @ValueSource(strings = "")
+  void emptyMemberIdMeansNoFilter(String memberId) {
+    assertThat(search(null, null, memberId)).containsExactly(1L, 2L, 3L, 4L);
+  }
+
+  @Test
+  void leadingZerosAreStillAWholeNumber() {
+    assertThat(search(null, null, "001")).containsExactly(1L, 3L);
+  }
+
+  @Test
+  void memberWithoutLoansGetsEmptyList() {
+    assertThat(search(null, null, "3")).isEmpty();
+  }
+
+  @Test
+  void filtersByMemberIdAboveLongCacheRange() {
+    when(memberRepository.existsById(1000L)).thenReturn(true);
+    when(loanRepository.findAllByOrderByIdAsc()).thenReturn(List.of(
+        loan(500, "Clean Code", 1000, LoanStatus.RESERVED),
+        loan(501, "Clean Code", 1001, LoanStatus.RESERVED)));
+
+    assertThat(search(null, null, "1000")).containsExactly(500L);
   }
 }

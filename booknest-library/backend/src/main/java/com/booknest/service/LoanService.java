@@ -9,6 +9,7 @@ import com.booknest.model.Member;
 import com.booknest.repository.BookRepository;
 import com.booknest.repository.LoanRepository;
 import com.booknest.repository.MemberRepository;
+import java.math.BigInteger;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.List;
@@ -62,7 +63,23 @@ public class LoanService {
     return memberRepository.findAllByOrderByIdAsc();
   }
 
-  public List<Loan> listLoans(String statusFilter, String keywordFilter) {
+  /** Returns null when no member filter was sent. */
+  private Long parseMemberIdFilter(String rawMemberId) {
+    if (rawMemberId == null || rawMemberId.isEmpty()) {
+      return null;
+    }
+    if (!rawMemberId.matches("0*[1-9][0-9]*")) {
+      throw new ApiException(HttpStatus.BAD_REQUEST, "memberId must be a positive whole number");
+    }
+    // A whole number too big for a BIGINT id is well formed, but no such member can exist.
+    BigInteger memberId = new BigInteger(rawMemberId);
+    if (memberId.bitLength() >= Long.SIZE || !memberRepository.existsById(memberId.longValue())) {
+      throw new ApiException(HttpStatus.NOT_FOUND, "Member not found");
+    }
+    return memberId.longValue();
+  }
+
+  public List<Loan> listLoans(String statusFilter, String keywordFilter, String memberIdFilter) {
     LoanStatus status = null;
     if (statusFilter != null && !statusFilter.isEmpty()) {
       try {
@@ -72,6 +89,7 @@ public class LoanService {
       }
     }
 
+    Long memberId = parseMemberIdFilter(memberIdFilter);
     String keyword = keywordFilter == null ? "" : keywordFilter.strip().toLowerCase(Locale.ROOT);
 
     List<Loan> loans = loanRepository.findAllByOrderByIdAsc();
@@ -83,6 +101,9 @@ public class LoanService {
       loans = loans.stream()
           .filter(l -> l.getBook().getTitle().toLowerCase(Locale.ROOT).contains(keyword))
           .toList();
+    }
+    if (memberId != null) {
+      loans = loans.stream().filter(l -> l.getMember().getId().equals(memberId)).toList();
     }
     return loans;
   }
