@@ -271,6 +271,65 @@ Ghi các ca: trả đúng hạn (cộng điểm), trả trễ 1–3 ngày, trả
 
 Dán kết quả `git log --oneline`, `git diff --stat <commit đầu> HEAD`, `git status` và `npm run build` (trong `frontend/`). Ghi 1–2 câu nhận xét: có tệp nào bị sửa ngoài phạm vi không.
 
+Kết quả dưới đây lấy tại commit `03f4859`, khi mới xong mục 4.1. Cần chạy lại sau commit mã cuối cùng.
+
 ```text
-(Dán kết quả tại đây)
+$ git log --oneline
+03f4859 docs: split 4.1 evidence into success and error cases
+0b1def6 docs: make second dataset evidence reproducible
+309ff4a docs: record test evidence for section 4.1
+ab02233 docs: fix database reset command for mysql client 9
+da9fa50 feat: add member filter and pickup button to loan table
+419f7b9 feat: add loan pickup within the hold period
+6f69baf feat: filter loans by member
+f822731 fix: make title search case-insensitive and trim keyword
+ce9f2a4 docs: detail plan for section 4.1
+3fee16c docs: add spec and plan for loan search, member filter and pickup
+8c7c09d docs: add agent conventions and fill in submission info
+68126b7 init project
+
+$ git diff --stat=120 68126b7 HEAD
+ AGENTS.md                                                                   | 116 +++++++++++++++++
+ CLAUDE.md                                                                   |   7 +
+ .../backend/src/main/java/com/booknest/controller/LoanController.java       |  10 +-
+ .../src/main/java/com/booknest/exception/GlobalExceptionHandler.java        |   7 +
+ .../backend/src/main/java/com/booknest/service/LoanService.java             |  49 ++++++-
+ .../backend/src/test/java/com/booknest/controller/LoanControllerTest.java   |  95 ++++++++++++++
+ .../backend/src/test/java/com/booknest/service/LoanServiceTest.java         | 245 ++++++++++++++++++++++++++++++++++
+ booknest-library/frontend/src/App.jsx                                       |  49 +++++--
+ booknest-library/frontend/src/api/loansApi.js                               |   7 +-
+ evidence/4.1/01-search-harry.png                                            | Bin 0 -> 50989 bytes
+ evidence/4.1/02-search-leading-space.png                                    | Bin 0 -> 36408 bytes
+ evidence/4.1/03-combined-filters.png                                        | Bin 0 -> 31058 bytes
+ evidence/4.1/04-pickup-success.png                                          | Bin 0 -> 45432 bytes
+ evidence/4.1/05-pickup-too-early.png                                        | Bin 0 -> 44499 bytes
+ evidence/4.1/06-pickup-hold-expired.png                                     | Bin 0 -> 43998 bytes
+ evidence/4.1/api-cases.sh                                                   |  61 +++++++++
+ evidence/4.1/other-dataset.sql                                              |  51 ++++++++
+ plans/booknest-plan.md                                                      | 253 ++++++++++++++++++++++++++++++++++++
+ spec/booknest-spec.md                                                       |  66 ++++++++++
+ submission.md                                                               | 208 ++++++++++++++++++++++++++++-
+ 20 files changed, 1204 insertions(+), 20 deletions(-)
+
+$ git status
+On branch feat/loan-search-pickup
+nothing to commit, working tree clean
+
+$ git ls-files | grep -E "\.env$|/build/|\.gradle/|node_modules/"
+(không có kết quả)
+
+$ npm run build
+> booknest-frontend@1.0.0 build
+> vite build
+vite v5.4.21 building for production...
+transforming...
+✓ 32 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.42 kB │ gzip:  0.29 kB
+dist/assets/index-D5ARogeF.css    0.97 kB │ gzip:  0.47 kB
+dist/assets/index-Bx6gZi2h.js   147.07 kB │ gzip: 47.55 kB
+✓ built in 554ms
 ```
+
+**Nhận xét phạm vi:** không có tệp nào bị sửa ngoài phạm vi. Mã chạy chỉ đổi 5 tệp, đều phục vụ mục 4.1: `LoanService.java` và `LoanController.java` (tìm, lọc, nhận sách), `GlobalExceptionHandler.java` (trả đúng dạng lỗi khi mã phiếu không phải số), `App.jsx` và `loansApi.js` (ô lọc thành viên, nút Nhận sách). Các tệp còn lại là test, tài liệu và bằng chứng; `init.sql`, `sample-agent.diff` và cấu hình build giữ nguyên.
