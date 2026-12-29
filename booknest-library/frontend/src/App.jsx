@@ -2,6 +2,7 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import { createLoan, fetchBooks, fetchHealth, fetchLoans, fetchMembers, pickUpLoan, renewLoan, returnLoan } from "./api/loansApi";
 import RenewalPanel from "./components/RenewalPanel";
 import ReturnPanel from "./components/ReturnPanel";
+import ReturnReport from "./components/ReturnReport";
 import { money } from "./format";
 
 const INITIAL_FORM = {
@@ -29,7 +30,7 @@ function describeReturn(loan) {
 }
 
 export default function App() {
-  const [today, setToday] = useState("...");
+  const [today, setToday] = useState(null);
   const [books, setBooks] = useState([]);
   const [members, setMembers] = useState([]);
   const [loans, setLoans] = useState([]);
@@ -39,6 +40,7 @@ export default function App() {
   const [pickingUpId, setPickingUpId] = useState(null);
   const [openPanel, setOpenPanel] = useState(CLOSED_PANEL);
   const [submittingId, setSubmittingId] = useState(null);
+  const [returnVersion, setReturnVersion] = useState(0);
   const latestRefresh = useRef(0);
   const latestFilters = useRef(filters);
 
@@ -120,6 +122,7 @@ export default function App() {
     try {
       const data = await returnLoan(loan.id, condition);
       setBanner({ type: "ok", text: describeReturn(data.loan) });
+      setReturnVersion((version) => version + 1);
       // The user may have opened another loan's panel while waiting; leave that one alone.
       setOpenPanel((current) => (current.loanId === loan.id ? CLOSED_PANEL : current));
     } catch (err) {
@@ -139,7 +142,7 @@ export default function App() {
   return (
     <div>
       <h1>BookNest</h1>
-      <div className="meta">Quản lý mượn sách thư viện · Ngày hệ thống: {today}</div>
+      <div className="meta">Quản lý mượn sách thư viện · Ngày hệ thống: {today ?? "..."}</div>
 
       {banner && <div className={`banner ${banner.type}`}>{banner.text}</div>}
 
@@ -202,7 +205,7 @@ export default function App() {
                   <td>{loan.member?.fullName}</td>
                   <td className="nowrap">{loan.borrowDate}</td>
                   <td className="nowrap">{loan.dueDate}</td>
-                  <td>
+                  <td className="nowrap">
                     {money(loan.renewalFine + loan.lateFine)}
                     {loan.damageFee > 0 && <div className="damage-fee">+ {money(loan.damageFee)} phí hỏng</div>}
                   </td>
@@ -243,6 +246,8 @@ export default function App() {
           </tbody>
         </table>
       </div>
+
+      {today && <ReturnReport today={today} version={returnVersion} />}
     </div>
   );
 }

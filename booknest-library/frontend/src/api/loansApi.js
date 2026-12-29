@@ -61,6 +61,10 @@ export async function returnLoan(loanId, condition) {
   );
 }
 
+export async function fetchMemberReport(from, to) {
+  return parseResponse(await fetch(`/api/reports/members?${new URLSearchParams({ from, to })}`));
+}
+
 export async function fetchRenewals(loanId) {
   return parseResponse(await fetch(`/api/loans/${loanId}/renewals`));
 }

@@ -49,3 +49,4 @@ th { background: #f1f5f9; }
 .panel-form { display: flex; align-items: center; gap: 10px; margin: 10px 0; }
 .damage-fee { color: #991b1b; font-size: 13px; }
 .nowrap { white-space: nowrap; }
+.report-error { color: #991b1b; }
