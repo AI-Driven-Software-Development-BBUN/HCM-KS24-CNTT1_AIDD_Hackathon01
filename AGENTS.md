@@ -30,7 +30,7 @@ npm run dev
 npm run build
 
 # Tạo lại CSDL (chạy từ booknest-library/): dừng Backend trước, chạy xong thì bật lại
-mysql -u root -p --default-character-set=utf8mb4 -e "source database/init.sql"
+cmd /c "mysql -u root -p --default-character-set=utf8mb4 < database\init.sql"
 ```
 
 - `init.sql` **xoá toàn bộ `booknest_db`**, kể cả bảng tự tạo. Hỏi người dùng trước khi chạy.
