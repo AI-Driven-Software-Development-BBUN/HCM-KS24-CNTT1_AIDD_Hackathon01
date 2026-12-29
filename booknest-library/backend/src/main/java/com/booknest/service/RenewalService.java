@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class RenewalService {
+  public static final int MAX_EXTRA_DAYS = 7;
   public static final int MAX_RENEWALS_PER_LOAN = 2;
   public static final int MAX_OVERDUE_DAYS = 5;
   public static final int MEMBER_DAY_QUOTA = 10;

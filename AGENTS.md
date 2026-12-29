@@ -41,10 +41,10 @@ cmd /c "mysql -u root -p --default-character-set=utf8mb4 < database\init.sql"
 
 **Backend** (`com.booknest`): `controller` → `service/LoanService` → `repository` (Spring Data JPA) → `model`.
 
-- `LoanService` là service duy nhất và chứa toàn bộ quy tắc nghiệp vụ; cả bốn controller đều gọi vào nó. Lọc `status`, `keyword` và `memberId` làm trong bộ nhớ, không phải bằng câu truy vấn.
+- `LoanService` lo danh sách, tạo phiếu, nhận sách và ngày hệ thống; `RenewalService` lo gia hạn và lịch sử. Phạt trễ chỉ tính bằng `LateFineCalculator`, dùng chung cho gia hạn và trả sách. Lọc `status`, `keyword` và `memberId` làm trong bộ nhớ, không phải bằng câu truy vấn.
 - Ngày hiện tại luôn lấy từ `LoanService.getToday()` (`BOOKNEST_TODAY` trong `.env`). Không dùng `LocalDate.now()` hay `new Date()`. Frontend lấy ngày này từ `GET /api/health`.
 - Lỗi nghiệp vụ: ném `ApiException(status, message)`, `GlobalExceptionHandler` đổi thành `{ "error": "..." }`. Handler còn bắt JSON hỏng và tham số sai kiểu (như `/api/loans/abc/pickup`). Loại lỗi khác vẫn trả body mặc định của Spring, sai quy ước.
-- Jackson mặc định tự ép kiểu: `2.5` hay `"3"` gửi vào trường `Integer`/`Long` của DTO không gây lỗi. Trường cần số nguyên nghiêm ngặt phải tự kiểm tra.
+- Jackson mặc định tự ép kiểu: `2.5` hay `"3"` gửi vào trường `Integer`/`Long` của DTO không gây lỗi. Trường cần số nguyên nghiêm ngặt phải nhận `JsonNode` và tự kiểm tra, như `RenewalController`.
 - Response luôn bọc trong object có tên: `{ "loans": [...] }`, `{ "loan": {...} }`.
 - `Loan` trả thẳng ra JSON kèm `book` và `member` lồng bên trong (EAGER). `open-in-view=false`, nên quan hệ LAZY mới thêm sẽ lỗi khi serialize ngoài transaction.
 - Chưa có `@Transactional` nào. Thao tác ghi nhiều bảng (gia hạn + lịch sử, trả sách + điểm thành viên) phải tự thêm.
@@ -78,6 +78,8 @@ cmd /c "mysql -u root -p --default-character-set=utf8mb4 < database\init.sql"
 | `GET /api/loans?status=&keyword=&memberId=` | tăng dần theo id; `keyword` tìm theo tên sách, không phân biệt hoa thường |
 | `POST /api/loans` | gửi `memberId`, `bookId`, `borrowDate`; tạo phiếu `RESERVED`, trả 201 |
 | `POST /api/loans/{id}/pickup` | không body; `RESERVED` → `BORROWED` trong 3 ngày giữ sách |
+| `POST /api/loans/{id}/renew` | gửi `extraDays` (1 đến 7); trả `loan`, `fine` của lần này, `history` |
+| `GET /api/loans/{id}/renewals` | `history`, lần cũ nhất trước |
 
 ## Dữ liệu mẫu
 
