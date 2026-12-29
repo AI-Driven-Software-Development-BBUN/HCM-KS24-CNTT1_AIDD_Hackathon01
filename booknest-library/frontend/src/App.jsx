@@ -5,11 +5,8 @@ import ReturnPanel from "./components/ReturnPanel";
 import ReturnReport from "./components/ReturnReport";
 import { money } from "./format";
 
-const INITIAL_FORM = {
-  memberId: "1",
-  bookId: "1",
-  borrowDate: "2026-12-24",
-};
+/** null means "not chosen yet": the form then uses the first member, the first book and the system date. */
+const EMPTY_FORM = { memberId: null, bookId: null, borrowDate: null };
 
 const STATUS_LABELS = {
   RESERVED: "Đã đặt",
@@ -34,7 +31,7 @@ export default function App() {
   const [books, setBooks] = useState([]);
   const [members, setMembers] = useState([]);
   const [loans, setLoans] = useState([]);
-  const [form, setForm] = useState(INITIAL_FORM);
+  const [form, setForm] = useState(EMPTY_FORM);
   const [filters, setFilters] = useState({ status: "", keyword: "", memberId: "" });
   const [banner, setBanner] = useState(null);
   const [pickingUpId, setPickingUpId] = useState(null);
@@ -70,12 +67,18 @@ export default function App() {
       .catch((err) => setBanner({ type: "err", text: err.message }));
   }, []);
 
+  const newLoan = {
+    memberId: form.memberId ?? members[0]?.id ?? "",
+    bookId: form.bookId ?? books[0]?.id ?? "",
+    borrowDate: form.borrowDate ?? today ?? "",
+  };
+
   async function handleCreate(event) {
     event.preventDefault();
     try {
-      const data = await createLoan({ ...form, memberId: Number(form.memberId), bookId: Number(form.bookId) });
+      const data = await createLoan({ ...newLoan, memberId: Number(newLoan.memberId), bookId: Number(newLoan.bookId) });
       setBanner({ type: "ok", text: `Đã tạo phiếu mượn #${data.loan.id}, hạn trả ${data.loan.dueDate}` });
-      setForm(INITIAL_FORM);
+      setForm(EMPTY_FORM);
       await refreshList();
     } catch (err) {
       setBanner({ type: "err", text: err.message });
@@ -149,14 +152,14 @@ export default function App() {
       <div className="card">
         <h3>Tạo phiếu mượn (đặt giữ sách)</h3>
         <form className="form-grid" onSubmit={handleCreate}>
-          <select value={form.memberId} onChange={(e) => setForm({ ...form, memberId: e.target.value })}>
+          <select value={newLoan.memberId} onChange={(e) => setForm({ ...form, memberId: e.target.value })}>
             {members.map((member) => (
               <option key={member.id} value={member.id}>
                 {member.fullName} ({member.points} điểm)
               </option>
             ))}
           </select>
-          <select value={form.bookId} onChange={(e) => setForm({ ...form, bookId: e.target.value })}>
+          <select value={newLoan.bookId} onChange={(e) => setForm({ ...form, bookId: e.target.value })}>
             {books.map((book) => (
               <option key={book.id} value={book.id}>
                 {book.title}
@@ -164,9 +167,9 @@ export default function App() {
             ))}
           </select>
           <label>
-            Ngày hẹn lấy <input type="date" value={form.borrowDate} onChange={(e) => setForm({ ...form, borrowDate: e.target.value })} />
+            Ngày hẹn lấy <input type="date" value={newLoan.borrowDate} onChange={(e) => setForm({ ...form, borrowDate: e.target.value })} />
           </label>
-          <button type="submit">Tạo phiếu</button>
+          <button type="submit" disabled={!newLoan.memberId || !newLoan.bookId}>Tạo phiếu</button>
         </form>
       </div>
 

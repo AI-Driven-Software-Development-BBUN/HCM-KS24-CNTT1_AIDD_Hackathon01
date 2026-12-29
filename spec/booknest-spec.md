@@ -58,6 +58,7 @@ Biên với `TODAY = 2026-12-22`:
 - Ô chọn thành viên nằm cạnh ô trạng thái và ô tìm tên sách, mặc định "Tất cả thành viên". Danh sách lấy từ `GET /api/members`.
 - Nút **Nhận sách** hiện trên mọi phiếu `RESERVED`. Phiếu ngoài khoảng ngày vẫn có nút: Backend là nơi duy nhất giữ quy tắc ngày, bấm vào sẽ thấy lý do bị từ chối.
 - Nhận xong, bảng tải lại với bộ lọc đang chọn.
+- Form tạo phiếu mặc định chọn thành viên đầu tiên, sách đầu tiên và ngày hệ thống, không viết cứng theo dữ liệu mẫu. Quy tắc tạo phiếu giữ nguyên.
 
 ### Không làm trong mục này
 
