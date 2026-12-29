@@ -6,7 +6,7 @@ Làm lần lượt từng mục; kế hoạch của mục sau được thêm khi
 |---|---|
 | 4.1 Tìm sách, lọc theo thành viên, nhận sách | Đã làm xong |
 | 4.2 Gia hạn và lịch sử | Đã làm xong |
-| 4.3 Trả sách và báo cáo | Chưa có |
+| 4.3 Trả sách và báo cáo | Có kế hoạch, chưa làm |
 
 ---
 
@@ -543,3 +543,264 @@ Viết theo quy định bằng chứng trong `AGENTS.md`, lấy mục 2 của `s
 - [x] **6.5. Chạy lại script 4.1** để chắc chức năng cũ không hỏng.
 - [x] **6.6. Điền mục 3 của `submission.md`** và chạy lại các lệnh ở mục 6.
 - [x] **6.7. Review cả nhánh, sửa nếu cần, rồi commit:** `docs: record test evidence for section 4.2`
+
+---
+
+# Mục 4.3: Trả sách, điểm thưởng và báo cáo theo thành viên
+
+> **Cho agent:** làm lần lượt từng việc bằng devloop:executing-plans, đánh dấu `- [x]` khi xong. Mỗi việc kết thúc bằng một commit.
+
+**Mục tiêu:** thủ thư nhận sách trả, hệ thống tính đúng phạt trễ, phí hỏng và điểm thưởng; xem được báo cáo trả sách của từng thành viên trong một khoảng ngày.
+
+**Cách làm:** thêm `ReturnService` và `MemberReportService` riêng, như đã làm với `RenewalService`. Phạt trễ dùng lại `LateFineCalculator`. Không đổi cấu trúc bảng: các cột cần thiết đã có sẵn trong `loans`.
+
+**Đặc tả:** `spec/booknest-spec.md`, mục 4.3 (đã duyệt, sách hỏng nhẹ theo phương án phí 20% và không thưởng điểm).
+
+**Nhánh:** `feat/loan-return-report`, tách từ `master`.
+
+**Lệnh kiểm toàn bộ:** như mục 4.1. Mọi test của 4.1 và 4.2 phải tiếp tục đạt.
+
+**Điều kiện trước khi bắt đầu** (kiểm ngày 2026-12-29):
+
+| Điều kiện | Tình trạng |
+|---|---|
+| `master` đã có 4.1 và 4.2, cây làm việc sạch | Đạt sau khi commit kế hoạch này |
+| CSDL để chạy thật | MySQL tạm ở cổng 3307, như mục 4.2 |
+| JDK 17 | Có, phải đặt lại `JAVA_HOME` trong phiên |
+
+## Ràng buộc riêng của mục này
+
+- Các ràng buộc chung của mục 4.1 vẫn áp dụng.
+- Hằng số khai báo một chỗ trong `ReturnService`: thưởng 10, trừ 10, trừ từ ngày trễ thứ 4, phí hỏng 20%.
+- `lateFine` không gồm `renewalFine`; `damageFee` không gộp vào `lateFine` và không vào báo cáo.
+- Khoá theo thứ tự trong `AGENTS.md`: dòng phiếu trước, dòng thành viên sau.
+
+## Tệp thay đổi
+
+| Tệp | Việc | Thay đổi |
+|---|---|---|
+| `backend/.../model/ReturnCondition.java` | 1 | Tạo mới: `GOOD`, `MINOR_DAMAGE` |
+| `backend/.../service/ReturnService.java` | 1, 3 | Tạo mới: quy tắc trả sách |
+| `backend/.../controller/ReturnController.java` | 2 | Tạo mới: endpoint trả sách |
+| `backend/.../service/MemberReportService.java` | 4 | Tạo mới: gom báo cáo |
+| `backend/.../dto/MemberReportRow.java` | 4 | Tạo mới: một dòng báo cáo |
+| `backend/.../controller/ReportController.java` | 4 | Tạo mới: endpoint báo cáo |
+| `backend/.../repository/LoanRepository.java` | 4 | Tìm phiếu theo trạng thái và khoảng ngày trả |
+| `backend/src/test/...` | 1, 2, 4 | `ReturnServiceTest`, `ReturnControllerTest`, `MemberReportServiceTest`, `ReportControllerTest` |
+| `frontend/src/components/ReturnPanel.jsx` | 5 | Tạo mới: khung trả sách |
+| `frontend/src/components/ReturnReport.jsx` | 6 | Tạo mới: phần báo cáo |
+| `frontend/src/App.jsx`, `api/loansApi.js`, `styles.css` | 5, 6 | Nút Trả sách, hàm gọi API, phí hỏng trong cột Phạt |
+| `AGENTS.md`, `submission.md`, tệp này, `evidence/4.3/` | 2, 4, 7 | Tài liệu và bằng chứng |
+
+## Trường hợp dễ sót
+
+1. **Trả hai phiếu của một thành viên cùng lúc:** khoá thôi chưa đủ. Hibernate đã nạp thành viên cùng với phiếu trước khi có khoá, nên có thể cộng vào số điểm cũ và làm mất 10 điểm (Việc 3).
+2. **Phiếu đã gia hạn rồi mới trả:** phải tính trễ theo hạn mới và không thu lại phạt gia hạn (Việc 1).
+3. **`pointsChange` phải là số thực đổi:** thành viên có 8 điểm thì ghi −8, không ghi −10 (Việc 1).
+4. **Vừa trả sách vừa đang mở báo cáo:** báo cáo đang hiện phải tự cập nhật, nếu không số liệu sẽ cũ (Việc 6).
+5. **Đang gửi gia hạn mà bấm trả sách, hoặc ngược lại:** hai khung phải dùng chung một khoá nút (Việc 5).
+
+---
+
+## Việc 1: Quy tắc trả sách
+
+**Giao diện mã:** `ReturnService`, `Loan returnLoan(Long loanId, ReturnCondition condition)`. `Loan.returnCondition` vẫn là `String`, ghi bằng `condition.name()`.
+
+- [ ] **1.1. Viết test tiền và điểm** (`TODAY = 2026-12-22`, trừ khi ghi khác).
+
+  | Hạn trả | Trễ | Mức phạt / giá sách | Tình trạng | Điểm trước | `lateFine` | `damageFee` | `pointsChange` | Điểm sau |
+  |---|---|---|---|---|---|---|---|---|
+  | 12-24 | 0 | 5.000 / 160.000 | GOOD | 40 | 0 | 0 | +10 | 50 |
+  | 12-22 | 0 | 5.000 / 160.000 | GOOD | 40 | 0 | 0 | +10 | 50 |
+  | 12-21 | 1 | 5.000 / 160.000 | GOOD | 40 | 5.000 | 0 | 0 | 40 |
+  | 12-19 | 3 | 5.000 / 160.000 | GOOD | 40 | 15.000 | 0 | 0 | 40 |
+  | 12-18 | 4 | 5.000 / 160.000 | GOOD | 40 | 25.000 | 0 | −10 | 30 |
+  | 12-18 | 4 | 5.000 / 160.000 | GOOD | 10 | 25.000 | 0 | −10 | 0 |
+  | 12-18 | 4 | 5.000 / 160.000 | GOOD | 0 | 25.000 | 0 | 0 | 0 |
+  | 12-15 | 7 | 3.000 / 45.000 | GOOD | 8 | 33.000 | 0 | −8 | 0 |
+  | 11-30 | 22 | 3.000 / 79.000 | GOOD | 25 | 79.000 | 0 | −10 | 15 |
+  | 12-24 | 0 | 3.000 / 86.000 | MINOR_DAMAGE | 40 | 0 | 17.200 | 0 | 40 |
+  | 12-21 | 1 | 5.000 / 160.000 | MINOR_DAMAGE | 40 | 5.000 | 32.000 | 0 | 40 |
+  | 12-18 | 4 | 5.000 / 160.000 | MINOR_DAMAGE | 8 | 25.000 | 32.000 | −8 | 0 |
+  | 11-30 | 22 | 3.000 / 79.000 | MINOR_DAMAGE | 25 | 79.000 | 15.800 | −10 | 15 |
+  | 2026-12-30, `TODAY` 2027-01-02 | 3 | 5.000 / 160.000 | GOOD | 40 | 15.000 | 0 | 0 | 40 |
+  | 2027-02-25, `TODAY` 2027-03-01 | 4 | 5.000 / 160.000 | GOOD | 40 | 25.000 | 0 | −10 | 30 |
+
+  Làm tròn phí hỏng: giá 99.999 → 19.999; giá 4 → 0; giá 2.000.000.000 → 400.000.000 (không tràn số).
+
+- [ ] **1.2. Viết test ghi dữ liệu và từ chối.**
+
+  | Test | Kiểm |
+  |---|---|
+  | `recordsTheReturn` | `status`, `returnedDate = TODAY`, `returnCondition` đúng; lưu cả phiếu và thành viên |
+  | `keepsLoanDatesAndRenewalFields` | `borrowDate`, `dueDate`, `renewalCount`, `renewedDays`, `renewalFine` không đổi |
+  | `usesTheRenewedDueDate` | Hạn gốc đã qua, hạn mới 12-29, `renewalFine` 15.000 → `lateFine` 0, +10 điểm, `renewalFine` vẫn 15.000 |
+  | `rejectsWhenNotBorrowed` | RESERVED, RETURNED, CANCELLED → 409, `Only BORROWED loans can be returned`; không lưu gì, điểm giữ nguyên |
+  | `secondReturnIsRejected` | Trả hai lần: lần hai 409, điểm chỉ cộng một lần |
+  | `returnedLoanCannotBeRenewedOrPickedUp` | Sau khi trả, gọi `RenewalService` và `LoanService.pickUpLoan` thật: đều 409 |
+  | `rejectsUnknownLoan` | 404, `Loan not found` |
+
+- [ ] **1.3. Chạy, thấy hỏng** với khung trả phiếu nguyên trạng.
+- [ ] **1.4. Viết mã.** `renewLoan` là mẫu cho transaction và khoá. Tính điểm mới bằng `max(điểm + thay đổi, 0)` rồi lấy hiệu làm `pointsChange`. Tính phí hỏng bằng `long`.
+- [ ] **1.5. Chạy lại** cả bộ test, rồi **commit:** `feat: add loan return rules with points and damage fee`
+
+## Việc 2: API trả sách
+
+**Giao diện mã:** `POST /api/loans/{id}/return` → 200, `{ "loan": {...} }`. Body là `JsonNode`, `required = false`.
+
+- [ ] **2.1. Viết test HTTP.**
+
+  | Body | Kết quả |
+  |---|---|
+  | Không body; body rỗng; `{}`; `{"condition":null}` | 200, `$.loan.returnCondition` = `GOOD` |
+  | `{"condition":"GOOD"}`, `{"condition":"MINOR_DAMAGE"}` | 200, đúng giá trị đó |
+  | `condition` = `""`, `"good"`, `" GOOD"`, `"LOST"`, `1`, `true`, `["GOOD"]`, `{}` | 400, `condition must be GOOD or MINOR_DAMAGE` |
+  | `"GOOD"`, `[]`, `null` làm cả body | 400, cùng thông báo |
+  | JSON hỏng | 400, `Invalid JSON payload` |
+
+  | Tình huống | Kết quả |
+  |---|---|
+  | Phiếu 999 với `condition` sai; với `condition` đúng | 400; 404 |
+  | Phiếu RETURNED với `condition` sai; với `condition` đúng | 400; 409 |
+  | `/api/loans/abc/return` | 400, `id has an invalid value` |
+  | Thành công | `$.loan` có `status`, `lateFine`, `damageFee`, `pointsChange`, và `$.loan.member.points` là điểm mới |
+
+- [ ] **2.2. Chạy, thấy hỏng; viết mã; chạy lại** `.\gradlew.bat build`.
+- [ ] **2.3. Cập nhật `AGENTS.md`:** API mới, `ReturnService` và quy tắc hỏng nhẹ (trỏ tới đặc tả).
+- [ ] **2.4. Commit:** `feat: add loan return endpoint`
+
+## Việc 3: Chống ghi đồng thời
+
+Kiểm trên MySQL thật như Việc 4 của mục 4.2.
+
+- [ ] **3.1. Viết `evidence/4.3/concurrency.sh`** và chạy với khoá giống hệt `renewLoan`, để xem điểm có bị mất không:
+
+  | Ca | Mong đợi |
+  |---|---|
+  | 10 lần trả cùng lúc phiếu 5 | 1 lần 200, 9 lần 409; thành viên 1 từ 40 lên 50, không hơn |
+  | Trả cùng lúc phiếu 9 và 10 của thành viên 3 | Cả hai 200; điểm từ 5 lên 25, không phải 15 |
+  | Trả và gia hạn cùng lúc phiếu 11 | Trả luôn 200; gia hạn 200 hoặc 409; phiếu cuối cùng là RETURNED |
+
+- [ ] **3.2. Sửa để đọc lại điểm sau khi có khoá:** sau khi khoá phiếu, gọi `EntityManager.refresh(member, PESSIMISTIC_WRITE)`. Lệnh này vừa khoá vừa đọc lại dòng thành viên. Nếu bước 3.1 không làm mất điểm thì vẫn giữ cách này và ghi lại kết quả thật.
+- [ ] **3.3. Chạy lại script** ít nhất 8 lượt trên dữ liệu đặt lại: lượt nào cũng đúng, không có lỗi 500.
+- [ ] **3.4. Kiểm hoàn tác:** trên CSDL tạm, tạo trigger làm hỏng lệnh cập nhật `members`, rồi trả sách. Phiếu phải vẫn là BORROWED, không có phạt. Xoá trigger sau khi kiểm.
+- [ ] **3.5. Thêm test thứ tự khoá** như `locksLoanThenMemberBeforeReadingTheQuota`, và tạm xoá dòng khoá để thấy test hỏng.
+- [ ] **3.6. Commit:** `fix: keep member points correct when loans are returned together`
+
+## Việc 4: Báo cáo theo thành viên
+
+**Giao diện mã:**
+
+- `LoanRepository`: `List<Loan> findByStatusAndReturnedDateBetween(LoanStatus status, LocalDate from, LocalDate to)`, tính cả hai đầu.
+- `MemberReportRow(Long memberId, String memberName, int returnedCount, int lateCount, long totalFine)`. Tổng dùng `long` để không tràn.
+- `MemberReportService`: `List<MemberReportRow> summarizeReturns(String from, String to)`; đọc ngày bằng `LoanService.parseStrictDate` đã có.
+- `GET /api/reports/members` → `{ "members": [...] }`
+
+- [ ] **4.1. Viết test gom nhóm.** Repository giả lọc theo đúng tham số nhận được.
+
+  | Test | Kiểm |
+  |---|---|
+  | `includesBothEndsOfTheRange` | Trả đúng ngày `from` và đúng ngày `to`: có; trước 1 ngày và sau 1 ngày: không |
+  | `groupsLoansByMember` | Thành viên có 3 phiếu, trong đó 2 trễ → một dòng, 3 và 2 |
+  | `returningOnTheDueDateIsNotLate` | Trả đúng hạn không tính trễ; sau 1 ngày thì có |
+  | `sumsRenewalAndLateFinesOnly` | 16.000 + 40.000, `damageFee` 9.000 → 56.000 |
+  | `ignoresLoansNotReturned` | BORROWED có `renewalFine` không được tính |
+  | `sortsByMemberId` | Dữ liệu vào theo thứ tự 1201, 3, 20 → ra 3, 20, 1201 |
+  | `totalFineDoesNotOverflow` | Hai phiếu 2.000.000.000 → 4.000.000.000 |
+  | `returnsEmptyListWhenNothingMatches` | Danh sách rỗng |
+
+- [ ] **4.2. Viết test HTTP.**
+
+  | Tham số | Kết quả |
+  |---|---|
+  | Thiếu `from`; thiếu `to`; thiếu cả hai; `from=` rỗng | 400, thông báo có tên tham số sai |
+  | `2026-12-1`, `01/12/2026`, `20261201`, `abc`, có khoảng trắng, `2026-12-01T00:00:00` | 400 |
+  | `2026-02-30`, `2027-02-29`, `2026-13-01`, `2026-00-10` | 400 |
+  | `2028-02-29` (năm nhuận) | 200 |
+  | `from` sau `to` | 400, `from must not be after to` |
+  | `from` bằng `to` | 200 |
+  | Không có dữ liệu | 200, `{"members":[]}` |
+
+- [ ] **4.3. Chạy, thấy hỏng; viết mã; chạy lại** `.\gradlew.bat build`.
+- [ ] **4.4. Cập nhật bảng API trong `AGENTS.md`**, rồi **commit:** `feat: add member return report`
+
+## Việc 5: Giao diện trả sách
+
+**Giao diện mã:** `returnLoan(loanId, condition)` trong `loansApi.js`; `ReturnPanel({ loan, submitting, onReturn })`. Đổi `renewingId` trong `App` thành `submittingId`, dùng chung cho gia hạn và trả sách.
+
+- [ ] **5.1. Nút và khung.** Nút Trả sách ở phiếu `BORROWED`; khung có ô chọn "Bình thường" hoặc "Hỏng nhẹ", mặc định Bình thường, và nút xác nhận. Quy tắc đóng mở như khung Gia hạn.
+- [ ] **5.2. Sau khi trả:** đóng khung, tải lại bảng và điểm thành viên. Thông báo gồm số phiếu, phạt trễ, phí hỏng (nếu có) và điểm thay đổi, VD `Đã trả sách phiếu #7: phạt trễ 33.000 VND, điểm −8`; không đổi điểm thì ghi `điểm không đổi`.
+- [ ] **5.3. Cột Phạt:** giữ `renewalFine + lateFine`; khi `damageFee` lớn hơn 0 thì thêm dòng `+ 17.200 VND phí hỏng`.
+- [ ] **5.4. Kiểm:** `npm run build` không lỗi. Trên trình duyệt:
+
+  | Thao tác | Mong đợi |
+  |---|---|
+  | Trả phiếu 7, Bình thường | Phạt 33.000, điểm −8; Vo Thanh Tam còn 0 điểm trong ô chọn thành viên |
+  | Trả phiếu 5, Hỏng nhẹ | Phí hỏng 17.200, điểm không đổi, vẫn 40 điểm |
+  | Phiếu đã trả | Hết nút Gia hạn, Trả sách; còn nút Lịch sử |
+  | Bấm đúp nút xác nhận | Chỉ một yêu cầu được gửi |
+  | Xác nhận gia hạn khi mạng chậm, rồi mở khung Trả sách cùng phiếu | Nút xác nhận trả bị khoá |
+  | Đang lọc "Đang mượn" rồi trả | Dòng rời khỏi bảng, thông báo vẫn đủ thông tin |
+  | Phiếu bị trả từ máy khác, rồi bấm trả | Báo lỗi 409, bảng tải lại đúng trạng thái |
+  | Hai lỗi đã sửa ở mục 4.2 | Không xuất hiện lại |
+
+- [ ] **5.5. Commit:** `feat: add return panel with book condition`
+
+## Việc 6: Giao diện báo cáo
+
+**Giao diện mã:** `fetchMemberReport(from, to)`; `ReturnReport({ today, version })`. `App` tăng `version` sau mỗi lần trả sách thành công.
+
+- [ ] **6.1. Phần báo cáo** dưới bảng phiếu: hai ô ngày, nút Xem báo cáo. Chỉ hiện khi đã có ngày hệ thống; mặc định từ ngày đầu tháng của `today` tới `today`.
+- [ ] **6.2. Bảng** gồm mã thành viên, tên, số phiếu trả, số phiếu trễ, tổng phạt; tiêu đề ghi khoảng ngày đang hiện, kể cả khi ô ngày đã bị sửa.
+- [ ] **6.3. Cập nhật:** khi `version` đổi và đang có bảng thì tải lại đúng khoảng đang hiện. Chỉ dùng phản hồi của lần gọi mới nhất.
+- [ ] **6.4. Kiểm:** `npm run build` không lỗi. Trên trình duyệt:
+
+  | Thao tác | Mong đợi |
+  |---|---|
+  | Chọn 2026-12-01 đến 2026-12-21 | 4 dòng như đặc tả; thành viên 3 là 1, 1, 56.000 VND |
+  | Chọn khoảng không có phiếu | "Không có phiếu trả trong khoảng này" |
+  | `from` sau `to`; xoá trống một ô | Hiện lỗi, bảng cũ biến mất |
+  | Đang xem 2026-12-01 đến 2026-12-22 rồi trả phiếu 6 | Dòng thành viên 2 tự đổi thành 2, 2, 85.000 VND |
+  | Sửa ô ngày nhưng chưa bấm nút | Bảng và tiêu đề vẫn là khoảng cũ |
+
+- [ ] **6.5. Commit:** `feat: add member return report to the page`
+
+## Việc 7: Chạy thật và ghi bằng chứng
+
+- [ ] **7.1. Báo cáo trước khi trả** (`evidence/4.3/api-cases.sh report`), trên `init.sql` mới nạp:
+
+  | Khoảng | Mong đợi (thành viên: đã trả, trễ, tổng phạt) |
+  |---|---|
+  | 2026-12-01 đến 2026-12-21 | 1: 1, 0, 0; 2: 1, 1, 70.000; 3: 1, 1, 56.000; 4: 1, 1, 10.000 |
+  | 2026-11-30 đến 2026-11-30 | 1: 1, 0, 0 |
+  | 2025-01-01 đến 2025-01-31 | rỗng |
+
+- [ ] **7.2. Ca thành công** (`success`), theo đúng thứ tự:
+
+  | Phiếu | `lateFine` | `damageFee` | `pointsChange` | Điểm sau |
+  |---|---|---|---|---|
+  | 7, GOOD, trễ 7 | 33.000 | 0 | −8 | 0 |
+  | 20, GOOD, đúng ngày hạn | 0 | 0 | +10 | 10 |
+  | 10, không gửi body, chưa tới hạn | 0 | 0 | +10 | 15 |
+  | 6, GOOD, trễ 3 | 15.000 | 0 | 0 | 15 |
+  | 8, GOOD, trễ 22 | 79.000 | 0 | −10 | 15 |
+  | 5, MINOR_DAMAGE, chưa tới hạn | 0 | 17.200 | 0 | 40 |
+
+  Sau đó báo cáo ngày 2026-12-22: thành viên 1: 1, 0, 0 (không có phí hỏng); 2: 1, 1, 15.000; 3: 1, 0, 0; 4: 1, 1, 79.000; 5: 2, 1, 33.000.
+
+- [ ] **7.3. Ca lỗi** (`error`): trả lại, gia hạn và nhận phiếu 7 đã trả → 409; phiếu 1, 12, 13 → 409; phiếu 999 → 404; `abc` → 400; phiếu 9 với `"LOST"`, `"good"`, `""`, `1` → 400 và phiếu 9 không đổi; các tham số báo cáo sai → 400.
+- [ ] **7.4. Bộ dữ liệu thứ hai** (`evidence/4.3/other-dataset.sql`), `BOOKNEST_TODAY=2027-03-01`:
+
+  | Ca | Mong đợi |
+  |---|---|
+  | Trễ 1 ngày, mức 2.500, giá 99.999, GOOD, 3 điểm | Phạt 2.500, điểm không đổi |
+  | Trễ 4 ngày, cùng sách, GOOD, cùng thành viên | Phạt 12.500, `pointsChange` −3 |
+  | Trễ 6 ngày, mức 6.000, giá 40.000, MINOR_DAMAGE, 90 điểm | Phạt 40.000 (tính ra 54.000), phí hỏng 8.000, −10 |
+  | Đúng ngày hạn, giá 99.999, MINOR_DAMAGE | Phạt 0, phí hỏng 19.999, điểm không đổi |
+  | Báo cáo 2027-02-01 đến 2027-02-28, có phiếu trả đúng hai đầu và một phiếu trả 2027-01-31 | Một dòng: 2 phiếu, 1 trễ, 22.500 |
+
+- [ ] **7.5. Ảnh giao diện:** trả trễ bị trừ điểm, trả sách hỏng nhẹ, bị từ chối, báo cáo, báo cáo lỗi ngày.
+- [ ] **7.6. Chạy lại script 4.1 và 4.2:** đầu ra phải giống hệt bằng chứng đã ghi.
+- [ ] **7.7. Điền mục 4 của `submission.md`** theo mẫu mục 2 và 3.
+- [ ] **7.8. Review cả nhánh, sửa nếu cần**, rồi chạy lại các lệnh ở mục 6 tại commit mã cuối và viết lại nhận xét phạm vi.
+- [ ] **7.9. Commit:** `docs: record test evidence for section 4.3`
