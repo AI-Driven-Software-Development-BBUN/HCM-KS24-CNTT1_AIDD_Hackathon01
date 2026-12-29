@@ -2,11 +2,19 @@ package com.booknest.repository;
 
 import com.booknest.model.Loan;
 import com.booknest.model.LoanStatus;
+import jakarta.persistence.LockModeType;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
 
 public interface LoanRepository extends JpaRepository<Loan, Long> {
   List<Loan> findAllByOrderByIdAsc();
+
+  @Lock(LockModeType.PESSIMISTIC_WRITE)
+  @Query("select l from Loan l where l.id = :id")
+  Optional<Loan> findByIdForUpdate(Long id);
 
   List<Loan> findByMemberIdAndStatus(Long memberId, LoanStatus status);
 

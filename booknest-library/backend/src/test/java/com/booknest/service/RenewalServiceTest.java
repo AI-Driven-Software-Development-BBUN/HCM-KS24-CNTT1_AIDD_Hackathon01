@@ -47,13 +47,13 @@ class RenewalServiceTest {
   private RenewalService serviceAt(String today) {
     LoanService loanService =
         new LoanService(loanRepository, mock(BookRepository.class), memberRepository, today);
-    return new RenewalService(loanRepository, renewalRepository, loanService);
+    return new RenewalService(loanRepository, memberRepository, renewalRepository, loanService);
   }
 
   /** The repositories filter by the arguments they receive, so passing a wrong one changes the result. */
   @BeforeEach
   void setUpRepositories() {
-    when(loanRepository.findById(anyLong())).thenAnswer(call -> findStored(call.getArgument(0)));
+    when(loanRepository.findByIdForUpdate(anyLong())).thenAnswer(call -> findStored(call.getArgument(0)));
     when(loanRepository.existsById(anyLong())).thenAnswer(call -> findStored(call.getArgument(0)).isPresent());
     when(loanRepository.save(any(Loan.class))).thenAnswer(call -> call.getArgument(0));
     when(loanRepository.findByMemberIdAndStatus(anyLong(), any())).thenAnswer(call -> storedLoans.stream()

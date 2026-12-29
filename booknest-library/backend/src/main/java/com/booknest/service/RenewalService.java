@@ -7,10 +7,12 @@ import com.booknest.model.LoanRenewal;
 import com.booknest.model.LoanStatus;
 import com.booknest.repository.LoanRenewalRepository;
 import com.booknest.repository.LoanRepository;
+import com.booknest.repository.MemberRepository;
 import java.time.LocalDate;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -21,19 +23,29 @@ public class RenewalService {
   public static final int MEMBER_DAY_QUOTA = 10;
 
   private final LoanRepository loanRepository;
+  private final MemberRepository memberRepository;
   private final LoanRenewalRepository renewalRepository;
   private final LoanService loanService;
 
   public RenewalService(
-      LoanRepository loanRepository, LoanRenewalRepository renewalRepository, LoanService loanService) {
+      LoanRepository loanRepository,
+      MemberRepository memberRepository,
+      LoanRenewalRepository renewalRepository,
+      LoanService loanService) {
     this.loanRepository = loanRepository;
+    this.memberRepository = memberRepository;
     this.renewalRepository = renewalRepository;
     this.loanService = loanService;
   }
 
-  @Transactional
+  /**
+   * Locks the loan row, then the member row, so renewals of one member run one after another. READ_COMMITTED lets
+   * the quota check see what the previous renewal just committed; MySQL's default would read an older snapshot.
+   */
+  @Transactional(isolation = Isolation.READ_COMMITTED)
   public RenewalResult renewLoan(Long loanId, int extraDays) {
-    Loan loan = loanRepository.findById(loanId).orElseThrow(RenewalService::loanNotFound);
+    Loan loan = loanRepository.findByIdForUpdate(loanId).orElseThrow(RenewalService::loanNotFound);
+    memberRepository.findByIdForUpdate(loan.getMember().getId());
     LocalDate today = loanService.getToday();
     LocalDate oldDueDate = loan.getDueDate();
     long overdueDays = LateFineCalculator.lateDays(oldDueDate, today);

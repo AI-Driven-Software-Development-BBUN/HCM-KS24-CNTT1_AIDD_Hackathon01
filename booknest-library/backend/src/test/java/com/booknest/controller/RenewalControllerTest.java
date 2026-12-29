@@ -48,7 +48,8 @@ class RenewalControllerTest {
   private final LoanService loanService =
       new LoanService(loanRepository, mock(BookRepository.class), memberRepository, "2026-12-22");
   private final MockMvc mockMvc = MockMvcBuilders
-      .standaloneSetup(new RenewalController(new RenewalService(loanRepository, renewalRepository, loanService)))
+      .standaloneSetup(new RenewalController(
+          new RenewalService(loanRepository, memberRepository, renewalRepository, loanService)))
       .setControllerAdvice(new GlobalExceptionHandler())
       .setMessageConverters(new MappingJackson2HttpMessageConverter(new Jackson2ObjectMapperBuilder()
           .featuresToDisable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
@@ -70,7 +71,7 @@ class RenewalControllerTest {
     loan.setStatus(LoanStatus.BORROWED);
     loan.setBorrowDate(LocalDate.parse("2026-12-05"));
     loan.setDueDate(LocalDate.parse("2026-12-19"));
-    when(loanRepository.findById(6L)).thenReturn(Optional.of(loan));
+    when(loanRepository.findByIdForUpdate(6L)).thenReturn(Optional.of(loan));
     when(loanRepository.existsById(6L)).thenReturn(true);
     when(loanRepository.save(any(Loan.class))).thenAnswer(call -> call.getArgument(0));
   }
