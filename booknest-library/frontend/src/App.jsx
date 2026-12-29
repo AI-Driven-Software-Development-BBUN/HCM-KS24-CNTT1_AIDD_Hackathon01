@@ -1,5 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { createLoan, fetchBooks, fetchHealth, fetchLoans, fetchMembers, pickUpLoan } from "./api/loansApi";
+import RenewalPanel from "./components/RenewalPanel";
+import { money } from "./format";
 
 const INITIAL_FORM = {
   memberId: "1",
@@ -14,8 +16,6 @@ const STATUS_LABELS = {
   CANCELLED: "Đã huỷ",
 };
 
-const money = (value) => `${Number(value || 0).toLocaleString("vi-VN")} VND`;
-
 export default function App() {
   const [today, setToday] = useState("...");
   const [books, setBooks] = useState([]);
@@ -25,6 +25,7 @@ export default function App() {
   const [filters, setFilters] = useState({ status: "", keyword: "", memberId: "" });
   const [banner, setBanner] = useState(null);
   const [pickingUpId, setPickingUpId] = useState(null);
+  const [openPanelId, setOpenPanelId] = useState(null);
   const latestRefresh = useRef(0);
   const latestFilters = useRef(filters);
 
@@ -76,6 +77,17 @@ export default function App() {
     }
     await refreshList();
     setPickingUpId(null);
+  }
+
+  function togglePanel(loanId) {
+    // The sticky banner would otherwise keep showing the previous loan's message over this one.
+    setBanner(null);
+    setOpenPanelId((current) => (current === loanId ? null : loanId));
+  }
+
+  async function handleRenewalDone(result) {
+    setBanner(result);
+    await refreshList();
   }
 
   function changeFilter(field, value) {
@@ -144,22 +156,35 @@ export default function App() {
           </thead>
           <tbody>
             {loans.map((loan) => (
-              <tr key={loan.id}>
-                <td>{loan.id}</td>
-                <td>{loan.book?.title}</td>
-                <td>{loan.member?.fullName}</td>
-                <td>{loan.borrowDate}</td>
-                <td>{loan.dueDate}</td>
-                <td>{money(loan.renewalFine + loan.lateFine)}</td>
-                <td>{STATUS_LABELS[loan.status] || loan.status}</td>
-                <td>
-                  {loan.status === "RESERVED" && (
-                    <button type="button" disabled={pickingUpId !== null} onClick={() => handlePickUp(loan)}>
-                      Nhận sách
-                    </button>
-                  )}
-                </td>
-              </tr>
+              <Fragment key={loan.id}>
+                <tr>
+                  <td>{loan.id}</td>
+                  <td>{loan.book?.title}</td>
+                  <td>{loan.member?.fullName}</td>
+                  <td>{loan.borrowDate}</td>
+                  <td>{loan.dueDate}</td>
+                  <td>{money(loan.renewalFine + loan.lateFine)}</td>
+                  <td>{STATUS_LABELS[loan.status] || loan.status}</td>
+                  <td>
+                    {loan.status === "RESERVED" && (
+                      <button type="button" disabled={pickingUpId !== null} onClick={() => handlePickUp(loan)}>
+                        Nhận sách
+                      </button>
+                    )}
+                    {loan.status === "BORROWED" && (
+                      <button type="button" onClick={() => togglePanel(loan.id)}>Gia hạn</button>
+                    )}{" "}
+                    <button type="button" className="secondary" onClick={() => togglePanel(loan.id)}>Lịch sử</button>
+                  </td>
+                </tr>
+                {openPanelId === loan.id && (
+                  <tr>
+                    <td colSpan={8}>
+                      <RenewalPanel key={loan.id} loan={loan} onDone={handleRenewalDone} />
+                    </td>
+                  </tr>
+                )}
+              </Fragment>
             ))}
           </tbody>
         </table>
