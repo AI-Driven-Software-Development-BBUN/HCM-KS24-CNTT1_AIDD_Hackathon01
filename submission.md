@@ -17,9 +17,9 @@ Ghi đường dẫn các tệp quy ước dự án, đặc tả và kế hoạch
 
 ```text
 Tệp quy ước dự án cho agent: AGENTS.md (CLAUDE.md chỉ import lại tệp này)
-Đặc tả: spec/booknest-spec.md (đã có mục 4.1, 4.2; 4.3 bổ sung khi làm tới)
+Đặc tả: spec/booknest-spec.md (mục 4.1, 4.2, 4.3)
 Kế hoạch: plans/booknest-plan.md (đã có mục 4.1, 4.2; 4.3 bổ sung khi làm tới)
-Quyết định trả sách hỏng nhẹ (mục 4.3): spec/booknest-spec.md, mục "Quyết định: trả sách hỏng nhẹ (mục 4.3)" [CHƯA VIẾT]
+Quyết định trả sách hỏng nhẹ (mục 4.3): spec/booknest-spec.md, mục "Quyết định: trả sách hỏng nhẹ (mục 4.3)"
 ```
 
 ---

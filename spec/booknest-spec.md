@@ -6,7 +6,7 @@ Tài liệu này được bổ sung dần, mỗi mục một lần. Quy ước n
 |---|---|
 | 4.1 Tìm sách, lọc theo thành viên, nhận sách | Đã đặc tả |
 | 4.2 Gia hạn và lịch sử | Đã đặc tả |
-| 4.3 Trả sách và báo cáo | Chưa đặc tả |
+| 4.3 Trả sách và báo cáo | Đã đặc tả |
 
 ## Mục 4.1: Tìm sách, lọc theo thành viên, nhận sách
 
@@ -189,3 +189,159 @@ Dữ liệu mẫu không có phiếu quá hạn 4 đến 5 ngày hay phạt ch�
 - Không theo dõi thành viên đã nộp tiền phạt hay chưa.
 - Không hiện trước tiền phạt, để công thức chỉ nằm ở Backend.
 - Không sửa `init.sql`.
+
+## Mục 4.3: Trả sách, điểm thưởng và báo cáo theo thành viên
+
+### Trả sách
+
+`POST /api/loans/{id}/return`, body không bắt buộc: `{ "condition": "MINOR_DAMAGE" }`.
+
+Kiểm tra theo thứ tự, dừng ở lỗi đầu tiên. Bị từ chối thì không có gì thay đổi trong CSDL.
+
+| # | Điều kiện sai | Mã |
+|---|---|---|
+| 1 | `id` không phải số | 400 |
+| 2 | `condition` không hợp lệ (bảng dưới) | 400 |
+| 3 | Phiếu không tồn tại | 404 |
+| 4 | Trạng thái khác `BORROWED`, kể cả phiếu vừa trả xong | 409 |
+
+| Body gửi lên | Kết quả |
+|---|---|
+| Không có body, `{}`, `{"condition":null}` | `GOOD` |
+| `"GOOD"`, `"MINOR_DAMAGE"` | Đúng giá trị đó |
+| `""`, `"good"`, `" GOOD"`, `"LOST"`, `1`, `true`, `["GOOD"]` | 400 |
+| Body không phải object (`"GOOD"`, `[]`), JSON hỏng | 400 |
+
+### Phạt trễ khi trả
+
+Tính trên hạn trả hiện tại của phiếu, tức là hạn mới nếu phiếu đã gia hạn. Dùng chung công thức với mục 4.2, gồm cả trần bằng giá sách.
+
+- `lateFine` là phạt của riêng lần trả. `renewalFine` đã thu khi gia hạn giữ nguyên và không cộng vào `lateFine`.
+- Trần giá sách áp dụng cho từng lần tính, nên `renewalFine + lateFine` có thể lớn hơn giá sách.
+
+### Điểm thưởng khi sách bình thường
+
+| Trả trễ | Điểm |
+|---|---|
+| 0 ngày (đúng hạn hoặc trước hạn) | +10 |
+| 1 đến 3 ngày | 0 |
+| Từ 4 ngày | −10, không xuống dưới 0 |
+
+`pointsChange` là số điểm **thực sự** thay đổi, không phải số điểm theo quy tắc:
+
+| Điểm hiện có | Trễ từ 4 ngày | `pointsChange` | Còn lại |
+|---|---|---|---|
+| 25 | −10 | −10 | 15 |
+| 10 | −10 | −10 | 0 |
+| 8 | −10 | −8 | 0 |
+| 0 | −10 | 0 | 0 |
+
+### Quyết định: trả sách hỏng nhẹ (mục 4.3)
+
+**Câu hỏi:** khi sách trả về bị hỏng nhẹ, thư viện có thu phí không, thu bao nhiêu, và điểm thưởng của thành viên có bị ảnh hưởng không?
+
+**Quyết định:**
+
+- Thu phí `damageFee` = 20% giá sách, làm tròn xuống tới đồng.
+- Phí này độc lập với phạt trễ: cộng thêm vào số tiền phải thu và không tính vào trần giá sách của phạt trễ.
+- Trả không trễ thì không được cộng 10 điểm. Trả trễ thì điểm tính như sách bình thường, không trừ thêm vì hỏng.
+
+| Trả trễ | Sách bình thường | Sách hỏng nhẹ |
+|---|---|---|
+| 0 ngày | +10 | 0 |
+| 1 đến 3 ngày | 0 | 0 |
+| Từ 4 ngày | −10 | −10 |
+
+**Lý do:**
+
+- Tính theo tỷ lệ thì sách đắt đền nhiều, sách rẻ đền ít. Một mức cố định sẽ quá nặng với sách 45.000 và quá nhẹ với sách 320.000.
+- Mức 20% đủ để thành viên giữ gìn sách mà chưa phải đền cả cuốn, vì sách vẫn cho mượn tiếp được.
+- Điểm +10 là thưởng cho việc trả sách tốt, nên sách hỏng thì không thưởng. Đã thu phí rồi thì không trừ thêm điểm, để một lỗi không bị phạt hai lần.
+
+**Ca kiểm:** phiếu 5 (giá sách 86.000, chưa quá hạn, thành viên 1 đang có 40 điểm) trả với `MINOR_DAMAGE`: `lateFine` 0, `damageFee` 17.200, `pointsChange` 0, thành viên vẫn 40 điểm.
+
+### Khi trả thành công
+
+Mọi thay đổi nằm trong một transaction.
+
+- Phiếu: `status` = `RETURNED`; `returnedDate` = `TODAY`; ghi `returnCondition`, `lateFine`, `damageFee`, `pointsChange`. Không gửi tình trạng thì `returnCondition` là `GOOD`.
+- Thành viên: cập nhật `points`.
+- Giữ nguyên `borrowDate`, `dueDate`, các trường gia hạn và lịch sử gia hạn.
+- Trả 200 và `{ "loan": {...} }`; `loan.member.points` là số điểm mới.
+- Phiếu đã trả không còn tính vào giới hạn 3 phiếu và hạn mức 10 ngày gia hạn của thành viên. Gia hạn, nhận sách hoặc trả lại phiếu đó đều nhận 409.
+
+Yêu cầu gửi cùng lúc:
+
+- Hai lần trả cùng một phiếu: chỉ một lần thành công, điểm chỉ đổi một lần.
+- Trả hai phiếu khác nhau của cùng một thành viên: cả hai thành công và điểm cộng đủ, không lần nào ghi đè lần kia.
+- Trả và gia hạn cùng một phiếu: xử lý lần lượt. Trả trước thì gia hạn nhận 409.
+
+### Báo cáo theo thành viên
+
+`GET /api/reports/members?from=2026-12-01&to=2026-12-21`
+
+Trả 400 khi:
+
+- thiếu hoặc để rỗng `from` hay `to`;
+- sai dạng `YYYY-MM-DD`, VD `2026-12-1`, `01/12/2026`, có khoảng trắng;
+- ngày không có thật, VD `2026-02-30`, `2027-02-29`;
+- `from` sau `to`. Hai ngày bằng nhau thì hợp lệ.
+
+Thành công trả 200 và danh sách tăng dần theo mã thành viên:
+
+```json
+{ "members": [
+  { "memberId": 3, "memberName": "Pham Bao Ngoc", "returnedCount": 1, "lateCount": 1, "totalFine": 56000 }
+] }
+```
+
+- Chỉ lấy phiếu `RETURNED` có `returnedDate` trong khoảng, tính cả hai đầu.
+- `lateCount`: số phiếu có `returnedDate` sau `dueDate`. Trả đúng ngày hạn trả không tính là trễ.
+- `totalFine` = tổng `renewalFine + lateFine`, không cộng `damageFee`. Phạt gia hạn tính theo ngày trả sách, không theo ngày gia hạn; phiếu chưa trả thì chưa vào báo cáo.
+- Thành viên không có phiếu trả trong khoảng thì không có dòng. Không có ai thì trả danh sách rỗng, không phải 404.
+
+### Giao diện
+
+- Nút **Trả sách** hiện trên phiếu `BORROWED`, mở khung ngay dưới dòng phiếu như Gia hạn. Trả sách không hoàn tác được nên cần bước xác nhận.
+
+```text
+| 7 | The Little Prince | Vo Thanh Tam | ... | [Gia hạn] [Trả sách] [Lịch sử] |
+|   Tình trạng sách [ Bình thường v ]  [Xác nhận trả sách]                    |
+```
+
+- Tình trạng gồm "Bình thường" và "Hỏng nhẹ". Nút xác nhận bị khoá trong lúc chờ, kể cả khi đóng rồi mở lại khung.
+- Thành công: báo số phiếu, phạt trễ, phí hỏng và số điểm thay đổi, VD `Đã trả sách phiếu #7: phạt trễ 33.000 VND, điểm −8`. Bảng và điểm thành viên cập nhật ngay.
+- Cột "Phạt" giữ nguyên là phạt gia hạn cộng phạt trễ, khớp với báo cáo. Phiếu có phí hỏng hiện thêm một dòng riêng trong cột này.
+- Phần **Báo cáo trả sách** nằm dưới bảng phiếu, có hai ô chọn ngày và nút Xem báo cáo. Mặc định từ đầu tháng tới ngày hiện tại, lấy theo ngày hệ thống.
+- Bảng báo cáo ghi rõ khoảng ngày đang hiện. Không có dữ liệu thì ghi "Không có phiếu trả trong khoảng này"; ngày sai thì hiện lỗi và bỏ bảng cũ.
+
+### Đối chiếu với dữ liệu mẫu
+
+Mỗi dòng tính trên dữ liệu vừa nạp, sách bình thường:
+
+| Phiếu | Trễ | `lateFine` | Điểm thành viên | `pointsChange` |
+|---|---|---|---|---|
+| 5 | 0 | 0 | 40 → 50 | +10 |
+| 20 (đúng ngày hạn trả) | 0 | 0 | 8 → 18 | +10 |
+| 6 | 3 | 15.000 | 15 → 15 | 0 |
+| 7 | 7 | 33.000 | 8 → 0 | −8 |
+| 8 | 22 | 79.000 (tính ra 123.000) | 25 → 15 | −10 |
+
+Báo cáo từ 2026-12-01 đến 2026-12-21, trước khi trả thêm phiếu nào:
+
+| Thành viên | Đã trả | Trả trễ | Tổng phạt |
+|---|---|---|---|
+| 1 Nguyen Thu Trang | 1 | 0 | 0 |
+| 2 Le Minh Khoa | 1 | 1 | 70.000 |
+| 3 Pham Bao Ngoc | 1 | 1 | 56.000 |
+| 4 Tran Duc Huy | 1 | 1 | 10.000 |
+
+Phiếu 13 trả ngày 2026-11-30 nên không nằm trong khoảng này; từ 2026-11-30 đến 2026-11-30 thì báo cáo chỉ có phiếu đó.
+
+### Không làm trong mục này
+
+- Không xử lý sách mất hoặc hỏng nặng.
+- Không hoàn tác việc trả sách, không chọn ngày trả khác `TODAY`.
+- Không theo dõi thành viên đã nộp tiền hay chưa.
+- Không xếp hạng, không xuất tệp báo cáo, không thêm cột phí hỏng vào báo cáo.
+- Không đổi điểm khi huỷ phiếu hoặc gia hạn.
